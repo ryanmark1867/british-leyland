@@ -56,7 +56,7 @@
         </section>
         <section class="mapwrap">${BLMap.render(s)}
           <div class="mapbar">${btn('zoom', 'in', '+', '', 'aria-label="Zoom in"')}${btn('zoom', 'out', '−', '', 'aria-label="Zoom out"')}${btn('zoom', 'home', 'Factories')}${btn('zoom', 'all', 'All Britain')}</div>
-          <div class="key"><span><i class="k f"></i>Factory</span><span><i class="k s"></i>Supplier</span><span><i class="k o"></i>Supplier you own</span><span><i class="k h"></i>Research</span><span><i class="k a"></i>On strike</span><span><i class="k m"></i>Motorway</span><span><i class="k p"></i>Being built</span></div>
+          <div class="key"><span>${BLMap.mark('factory')}Factory</span><span>${BLMap.mark('supplier')}Supplier</span><span>${BLMap.mark('supplier', 'owned')}Supplier you own</span><span>${BLMap.mark('house')}Research</span><span><i class="k a"></i>On strike</span><span><i class="k r"></i>Railway</span><span><i class="k m"></i>Motorway</span><span><i class="k p"></i>Being built</span></div>
         </section>
         <section class="tray" aria-label="In-tray">${tray()}</section>
       </main>`;
