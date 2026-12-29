@@ -1,61 +1,123 @@
-/* British Leyland — the map. Sites in the crowded Midlands are nudged apart so they can be clicked. */
+/* British Leyland — the map, drawn like the London Underground's: right angles, 45 degrees and no apology to geography.
+ * Site positions (x, y) are in data.js on the same grid. Scroll, drag, pinch or use the buttons to move about. */
 (function (root) {
   'use strict';
   const D = root.BLData, E = root.BLEngine;
-  const X = (lon) => (lon + 8) * 60, Y = (lat) => (59 - lat) * 100;
-  const path = (pts, close) => 'M' + pts.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join('L') + (close ? 'Z' : '');
-  const GB = [[-5.7,50.06],[-5.2,49.96],[-5.05,50.15],[-4.75,50.33],[-4.2,50.32],[-3.85,50.21],[-3.6,50.33],[-3.5,50.55],[-3.4,50.62],[-2.95,50.71],[-2.45,50.52],[-2.4,50.63],[-1.95,50.6],[-1.85,50.72],[-1.55,50.72],[-1.3,50.82],[-1.1,50.78],[-0.78,50.73],[-0.25,50.82],[0.25,50.74],[0.6,50.86],[0.95,50.92],[1.2,51.08],[1.4,51.17],[1.43,51.38],[1.0,51.36],[0.6,51.45],[0.45,51.48],[0.75,51.54],[0.95,51.62],[0.9,51.75],[1.25,51.82],[1.3,51.95],[1.6,52.08],[1.75,52.45],[1.72,52.65],[1.3,52.93],[0.6,52.97],[0.45,52.83],[0.05,52.9],[0.35,53.15],[0.2,53.45],[-0.1,53.63],[0.1,53.6],[0.05,53.72],[-0.2,54.0],[-0.08,54.12],[-0.4,54.28],[-0.6,54.5],[-1.15,54.65],[-1.35,54.88],[-1.5,55.2],[-1.65,55.6],[-2.0,55.8],[-2.15,55.92],[-2.6,56.05],[-3.1,55.97],[-3.5,56.0],[-3.3,56.06],[-2.65,56.22],[-2.85,56.42],[-2.45,56.7],[-2.1,57.1],[-1.8,57.5],[-2.1,57.7],[-3.0,57.68],[-3.9,57.6],[-4.2,57.5],[-3.85,57.8],[-4.05,57.95],[-3.4,58.3],[-3.05,58.6],[-3.4,58.65],[-4.2,58.55],[-5.0,58.62],[-5.15,58.35],[-5.35,58.2],[-5.3,57.95],[-5.75,57.75],[-5.8,57.4],[-5.6,57.25],[-5.75,57.0],[-5.9,56.75],[-6.2,56.7],[-5.6,56.5],[-5.3,56.5],[-5.6,56.2],[-5.6,55.9],[-5.45,55.75],[-5.75,55.55],[-5.6,55.32],[-5.45,55.5],[-5.35,55.85],[-5.0,56.0],[-4.85,55.9],[-4.9,55.65],[-4.65,55.5],[-4.85,55.3],[-5.1,54.98],[-5.1,54.7],[-4.9,54.8],[-4.4,54.75],[-4.05,54.8],[-3.6,54.9],[-3.1,54.95],[-3.4,54.85],[-3.6,54.5],[-3.2,54.12],[-2.85,54.18],[-3.05,53.9],[-3.0,53.65],[-3.1,53.5],[-2.95,53.4],[-3.2,53.4],[-3.1,53.27],[-3.5,53.33],[-3.85,53.33],[-4.1,53.23],[-4.2,53.4],[-4.55,53.38],[-4.6,53.27],[-4.35,53.12],[-4.7,52.82],[-4.4,52.88],[-4.12,52.9],[-4.05,52.65],[-4.1,52.4],[-4.65,52.13],[-5.1,51.98],[-5.3,51.88],[-5.1,51.78],[-5.15,51.68],[-4.75,51.65],[-4.35,51.7],[-4.25,51.56],[-3.95,51.6],[-3.7,51.45],[-3.2,51.39],[-2.95,51.55],[-2.65,51.63],[-2.72,51.5],[-3.0,51.32],[-3.05,51.2],[-3.5,51.23],[-4.1,51.21],[-4.25,51.05],[-4.5,51.02],[-4.6,50.75],[-5.05,50.42],[-5.45,50.2]];
+  const HOME = { x: 22, y: 42, w: 756, h: 644 }, ALL = { x: -300, y: -1040, w: 1200, h: 2150 };
+  const GB = 'M-190,930 L-190,880 L-150,840 V790 L-80,720 V655 L-40,615 H60 L90,585 H150 L165,570 L145,550 H60 L30,560 H-60 L-100,520 H-220 L-260,480 V440 L-230,410 H-160 L-90,340 V260 L-120,230 H-240 L-180,170 L-220,130 L-180,90 L-130,110 H60 L80,90 V30 L90,20 V-80 L130,-120 V-220 L210,-300 L170,-340 H60 V-400 L100,-440 L20,-520 V-600 L60,-640 V-850 L130,-920 H310 V-840 L230,-760 H370 L430,-700 V-600 L330,-500 H420 L460,-460 V-410 L530,-340 V-250 L640,-140 V-60 L600,-20 H650 L690,20 V110 L640,160 V185 H680 L700,165 H800 L860,225 V420 L800,480 V510 L760,550 H690 L680,560 L690,570 H760 L810,620 V670 L760,720 H700 L670,750 H560 L540,730 H330 L300,760 H190 L160,790 H110 L60,840 H-20 L-90,910 V940 L-120,970Z';
+  // Railways: always running. Each is [name, colour, points].
   const RAIL = [
-    [[-0.13,51.53],[-0.7,52.0],[-1.25,52.4],[-1.9,52.48],[-2.12,52.8],[-2.45,53.1],[-2.95,53.4]],
-    [[-2.45,53.1],[-2.7,53.75],[-2.8,54.05],[-2.75,54.65],[-2.93,54.9],[-3.45,55.3],[-4.25,55.86]],
-    [[-0.12,51.53],[-0.25,52.57],[-0.65,52.91],[-1.13,53.52],[-1.08,53.96],[-1.55,54.53],[-1.6,54.97],[-2.0,55.75],[-3.19,55.95]],
-    [[-0.18,51.52],[-0.97,51.46],[-1.78,51.57],[-2.58,51.45],[-3.18,51.48],[-3.95,51.62]],
-    [[-0.97,51.46],[-1.27,51.75],[-1.35,52.06],[-1.9,52.48],[-2.25,51.86],[-2.58,51.45],[-3.1,51.02],[-3.53,50.73],[-4.14,50.37],[-5.0,50.27]],
-    [[-1.9,52.48],[-1.48,52.92],[-1.47,53.38],[-1.55,53.8]], [[-0.13,51.5],[-0.14,50.83]], [[-0.13,51.5],[-1.4,50.91]], [[-0.1,51.52],[0.13,52.2],[1.3,52.63]],
-    [[-2.95,53.4],[-2.24,53.48],[-1.55,53.8],[-1.08,53.96]]
+    ['West Coast', '#e3a71f', [[620, 560], [430, 370], [430, 340], [390, 300], [320, 300], [110, 90]]],
+    ['West Coast', '#e3a71f', [[170, 150], [170, -230], [240, -300], [240, -470]]],
+    ['Midland', '#7b4b94', [[620, 560], [620, 400], [460, 240], [460, 130], [400, 70], [400, -60]]],
+    ['Great Western', '#2f8f83', [[620, 560], [580, 600], [150, 600], [-140, 890]]],
+    ['Great Western', '#2f8f83', [[170, 600], [80, 510], [-60, 510]]],
+    ['Cross Country', '#d9779a', [[320, 300], [250, 370], [250, 600]]],
+    ['Cross Country', '#d9779a', [[250, 370], [150, 270], [150, 130]]],
+    ['Oxford', '#8a6a4a', [[500, 600], [420, 520], [420, 460], [350, 390], [350, 330], [320, 300]]],
+    ['Eastern', '#8b95a5', [[620, 560], [720, 460], [720, 250], [780, 190]]],
+    ['East Coast', '#4d5566', [[620, 400], [560, 340], [560, -60], [480, -140], [480, -380], [390, -470], [240, -470]]]
   ];
-  // Stretches of motorway and the turn by which each is open (0 = 1H 1970). Dates and lines are approximate.
+  // Motorways, with the turn by which each stretch is open (0 = 1H 1970). Dates and routes are approximate.
+  // They run beside a railway where one goes the same way: side = pixels to the left (-) or right (+) of it.
   const ROADS = [
-    ['M1', 0, [[-0.23,51.6],[-0.42,51.88],[-0.85,52.15],[-1.2,52.42],[-1.22,52.95],[-1.35,53.4],[-1.53,53.75]]],
-    ['M6', 0, [[-2.05,52.72],[-2.2,52.95],[-2.42,53.3],[-2.65,53.6],[-2.72,53.85],[-2.75,54.25]]],
-    ['M5', 0, [[-2.0,52.48],[-2.15,52.2],[-2.17,51.98]]],
-    ['M4', 0, [[-0.35,51.49],[-0.75,51.48]]],
-    ['M4', 4, [[-0.75,51.48],[-1.3,51.45],[-1.75,51.5],[-2.3,51.52],[-2.65,51.61],[-3.0,51.6],[-3.35,51.54]]],
-    ['M5', 3, [[-2.17,51.98],[-2.3,51.7],[-2.6,51.52]]],
-    ['M6', 4, [[-2.05,52.72],[-1.9,52.52],[-1.5,52.45],[-1.2,52.4]]],
-    ['M3', 5, [[-0.45,51.4],[-0.9,51.3],[-1.1,51.2]]],
-    ['M40', 8, [[-0.45,51.57],[-0.62,51.70],[-0.95,51.67],[-1.1,51.75]]],
-    ['M62', 13, [[-2.8,53.42],[-2.3,53.5],[-1.9,53.65],[-1.5,53.73],[-0.85,53.72]]],
-    ['M5', 14, [[-2.6,51.52],[-2.9,51.35],[-3.0,51.12],[-3.20,51.02],[-3.4,50.85],[-3.47,50.7]]],
-    ['M11', 19, [[0.05,51.62],[0.15,51.95],[0.1,52.2],[0.62,52.55]]]
+    ['M1', 0, [[620, 560], [620, 400], [460, 240], [460, 130], [400, 70], [400, -60]], -7, [540, 320]],
+    ['M6', 0, [[230, 210], [170, 150], [170, -60]], -7, [170, 60]],
+    ['M6', 4, [[430, 340], [390, 300], [320, 300], [230, 210]], 7],
+    ['M5', 0, [[320, 300], [250, 370], [250, 440]], 7, [250, 425]],
+    ['M5', 3, [[250, 440], [250, 600]], 7],
+    ['M5', 14, [[250, 600], [150, 600], [60, 690], [-20, 770]], 7],
+    ['M4', 0, [[620, 560], [580, 600], [545, 600]], -7, [590, 590]],
+    ['M4', 4, [[545, 600], [170, 600], [80, 510], [0, 510]], -7],
+    ['M3', 5, [[620, 560], [620, 610], [560, 670]], 0, [620, 625]],
+    ['M40', 8, [[560, 500], [460, 500], [420, 460]], 0, [495, 500]],
+    ['M62', 13, [[110, 90], [160, 40], [480, 40]], 0, [290, 40]],
+    ['M11', 19, [[620, 560], [720, 460], [720, 360]], 7, [720, 420]]
   ];
+  const TOWNS = [['London', 620, 560, 'r'], ['Bristol', 170, 600, 'b'], ['Leeds', 400, -60, 'l'], ['Glasgow', 240, -470, 'l'], ['Edinburgh', 390, -470, 'r'], ['Newcastle', 480, -300, 'l'], ['York', 560, -60, 'r'], ['Penzance', -140, 890, 'r'], ['Swansea', -60, 510, 't']];
+
+  // Shift a line sideways by d, keeping the corners square, so that two can share a route.
+  function beside(p, d) {
+    if (!d) return p;
+    const n = p.slice(1).map((b, i) => { const a = p[i], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y); return [-y / l * d, x / l * d]; });
+    return p.map((q, i) => { const a = n[Math.max(0, i - 1)], b = n[Math.min(n.length - 1, i)], k = 2 * d * d / ((a[0] + b[0]) ** 2 + (a[1] + b[1]) ** 2); return [q[0] + (a[0] + b[0]) * k, q[1] + (a[1] + b[1]) * k]; });
+  }
+  const far = () => (view.w > 1050 ? 'far' : ''); // too small to read: bigger names, less detail
+  const path = (p) => 'M' + p.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join('L');
+  // Supply routes bend once, like everything else here.
+  const link = (a, b) => { const x = b.x - a.x, y = b.y - a.y, m = Math.min(Math.abs(x), Math.abs(y)); return `M${a.x},${a.y}l${Math.sign(x) * m},${Math.sign(y) * m}L${b.x},${b.y}`; };
+  const LABEL = { l: [-1, 0, 'end'], r: [1, 0, 'start'], t: [0, -1, 'middle'], b: [0, 1, 'middle'], bl: [-.8, .9, 'end'], br: [.8, .9, 'start'], tr: [.8, -1, 'start'] };
+  function label(name, sub, side, r) {
+    const [dx, dy, anchor] = LABEL[side], x = dx * (r + 6), y = dy * (r + 9) + 4 - (sub ? (dy < 0 ? 12 : dy ? 0 : 5) : 0);
+    return `<text x="${x}" y="${y}" text-anchor="${anchor}"><tspan class="nm">${name}</tspan>${sub ? `<tspan class="sb" x="${x}" dy="13">${sub}</tspan>` : ''}</text>`;
+  }
   const icon = {
-    factory: '<path class="ic" d="M-11,8 V-3 L-5,-7 V-3 L1,-7 V-3 L5,-6 V-13 H9 V8Z"/><path d="M-8,1h3v3h-3zM-2,1h3v3h-3z" fill="#fff"/>',
-    supplier: '<path class="ic" d="M-6,5 V-2 L-2,-5 V-2 L2,-5 V-8 H5 V5Z"/>',
-    house: '<path class="ic" d="M-11,7 V-3 H-5 L0,-9 L5,-3 H11 V7Z"/><path d="M-9,-1h2v3h-2zM-5,-1h2v3h-2zM3,-1h2v3h-2zM7,-1h2v3h-2zM-1.5,2h3v5h-3z" fill="#fff"/>'
+    factory: '<path class="ic" d="M-9,7 V-2 L-4,-6 V-2 L1,-6 V-2 H3 V-9 H7 V7Z"/>',
+    supplier: '<path class="ic" d="M-5,4 V-1 L-1.5,-4 V-1 L2,-4 V-1 H5 V4Z"/>',
+    house: '<path class="ic" d="M-9,6 V-2 H-4 L0,-7 L4,-2 H9 V6Z"/>'
   };
   function site(kind, x, cls, sub) {
-    const off = { l: [-14, 1, 'end'], r: [14, 1, 'start'], t: [0, -15, 'middle'], b: [0, 16, 'middle'] }[x.side];
-    const k = kind === 'supplier' ? .72 : 1;
-    return `<g class="site ${kind} ${cls}" data-act="site" data-id="${x.id}" tabindex="0" role="button" aria-label="${x.name}${sub ? ', ' + sub : ''}" transform="translate(${X(x.lon)},${Y(x.lat)})">` +
-      `<circle r="${kind === 'supplier' ? 9 : 14}" class="hit"/>${icon[kind]}` +
-      `<text x="${off[0] * k}" y="${off[1] * k}" text-anchor="${off[2]}"><tspan class="nm">${x.name}</tspan>${sub ? `<tspan class="sb" x="${off[0] * k}" dy="7">${sub}</tspan>` : ''}</text></g>`;
+    const r = kind === 'supplier' ? 9 : 15;
+    return `<g class="site ${kind} ${cls}" data-act="site" data-id="${x.id}" tabindex="0" role="button" aria-label="${x.name}${sub ? ', ' + sub : ''}" transform="translate(${x.x},${x.y})">` +
+      `<circle r="${r}" class="stop"/>${icon[kind]}${label(x.name, sub, x.side, r)}</g>`;
   }
-  function render(s, whole) {
-    const strike = (id) => s.unions[id] && s.unions[id].struck > 0;
-    const seen = {}, t = Math.min(s.turn, 19);
-    const roads = ROADS.filter(r => r[1] <= t);
-    const roadLabels = roads.filter(r => !seen[r[0]] && (seen[r[0]] = 1)).map(r => {
-      const i = r[0] === 'M1' ? 4 : Math.floor((r[2].length - 1) / 2), a = r[2][i], b = r[2][i + 1] || a;
-      const x = (X(a[0]) + X(b[0])) / 2, y = (Y(a[1]) + Y(b[1])) / 2;
-      return `<g transform="translate(${x},${y})"><rect x="-8" y="-4.5" width="16" height="9" rx="1.5" class="rl"/><text class="rt" y="2.4" text-anchor="middle">${r[0]}</text></g>`; }).join('');
-    return `<svg id="map" class="${whole ? 'whole' : ''}" viewBox="${whole ? '40 20 590 900' : '118 512 500 392'}" preserveAspectRatio="xMidYMid meet" aria-label="Map of Great Britain">` +
-      `<path d="${path(GB, true)}" class="coast"/><path d="${path(GB, true)}" class="land"/>` +
-      `<path class="rail" d="${RAIL.map(r => path(r)).join('')}"/><path class="railt" d="${RAIL.map(r => path(r)).join('')}"/>` +
-      `<path class="mway" d="${roads.map(r => path(r[2])).join('')}"/><path class="mwayc" d="${roads.map(r => path(r[2])).join('')}"/>${roadLabels}` +
-      D.SUPPLIERS.map(x => site('supplier', x, (s.suppliers[x.id].owned ? 'owned ' : '') + ((s.supplierStrike && s.supplierStrike.id === x.id) || strike(x.id) ? 'alert' : ''), '')).join('') +
+  function render(s) {
+    const strike = (id) => s.unions[id] && s.unions[id].struck > 0, t = Math.min(s.turn, 19), out = s.supplierStrike && s.supplierStrike.id;
+    const open = ROADS.filter(r => r[1] <= t), plan = ROADS.filter(r => r[1] > t), shown = {};
+    const line = (r) => path(beside(r[2], r[3]));
+    const shields = open.concat(plan).filter(r => r[4] && !shown[r[0]] && (shown[r[0]] = 1)).map(r =>
+      `<g class="shield ${r[1] > t ? 'soon' : ''}" transform="translate(${r[4][0]},${r[4][1]})"><rect x="-14" y="-8" width="28" height="16" rx="3"/><text y="4.2" text-anchor="middle">${r[0]}</text></g>`).join('');
+    const v = view;
+    return `<svg id="map" class="${far()}" viewBox="${v.x} ${v.y} ${v.w} ${v.h}" preserveAspectRatio="xMidYMid meet" aria-label="Map of the factories, drawn like the London Underground map">` +
+      `<path d="${GB}" class="coast"/><path d="${GB}" class="land"/>` +
+      RAIL.map(r => `<path class="rail" stroke="${r[1]}" d="${path(r[2])}"/>`).join('') +
+      `<path class="plan" d="${plan.map(line).join('')}"/><path class="mway" d="${open.map(line).join('')}"/><path class="mwayc" d="${open.map(line).join('')}"/>${shields}` +
+      D.SUPPLIERS.map(x => ['case', ''].map(k => `<path class="link ${k} ${out === x.id ? 'cut' : ''}" data-from="${x.id}" data-to="${x.feeds}" d="${link(x, E.FACTORY[x.feeds])}"/>`).join('')).join('') +
+      TOWNS.map(x => `<g class="town" transform="translate(${x[1]},${x[2]})"><circle r="8"/>${label(x[0], '', x[3], 8)}</g>`).join('') +
+      D.SUPPLIERS.map(x => site('supplier', x, (s.suppliers[x.id].owned ? 'owned ' : '') + (out === x.id || strike(x.id) ? 'alert' : ''), '')).join('') +
       D.RESEARCH.map(x => site('house', x, '', `${s.projects.filter(p => p.site === x.id).length} of ${s.cfg.sitesCapacity} projects`)).join('') +
       D.FACTORIES.map(x => site('factory', x, strike(x.id) ? 'alert' : '', strike(x.id) ? 'ON STRIKE' : `${E.modelsAt(s, x.id).length} of ${s.cfg.slotsPerFactory} models`)).join('') + `</svg>`;
   }
-  root.BLMap = { render };
+
+  // --- moving about: the view survives redraws ---
+  let view = { ...HOME }, dragged = false;
+  const el = () => root.document.getElementById('map');
+  function set(v) {
+    const w = Math.max(200, Math.min(ALL.w * 1.1, v.w)), h = v.h * w / v.w, mid = (a, lo, hi) => Math.max(lo, Math.min(hi, a));
+    const cx = mid(v.x + v.w / 2, ALL.x + 150, ALL.x + ALL.w - 150), cy = mid(v.y + v.h / 2, ALL.y + 150, ALL.y + ALL.h - 150);
+    view = { x: cx - w / 2, y: cy - h / 2, w, h };
+    apply();
+  }
+  function apply() { const m = el(); m.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`); m.setAttribute('class', far()); }
+  function at(px, py) { const m = el().getScreenCTM().inverse(); return [m.a * px + m.e, m.d * py + m.f]; }
+  function zoom(k, px, py) { // k < 1 zooms in; the point under the cursor stays put
+    k = Math.max(200 / view.w, Math.min(ALL.w * 1.1 / view.w, k));
+    const [x, y] = px == null ? [view.x + view.w / 2, view.y + view.h / 2] : at(px, py);
+    set({ x: x - (x - view.x) * k, y: y - (y - view.y) * k, w: view.w * k, h: view.h * k });
+  }
+  const show = (which) => { view = { ...(which === 'all' ? ALL : HOME) }; apply(); };
+  function attach(app) { // listens on the app, which outlives each redraw of the map
+    const on = (e) => e.target.closest && e.target.closest('#map'), pts = new Map();
+    let from = null;
+    app.addEventListener('wheel', e => { if (!on(e)) return; e.preventDefault(); const d = e.deltaY * (e.deltaMode === 1 ? 30 : 1); zoom(Math.exp(Math.max(-120, Math.min(120, d)) * .0018), e.clientX, e.clientY); }, { passive: false });
+    app.addEventListener('pointerdown', e => { if (!on(e) || (e.pointerType === 'mouse' && e.button)) return; if (!pts.size) dragged = false; pts.set(e.pointerId, [e.clientX, e.clientY]); from = [e.clientX, e.clientY]; });
+    root.addEventListener('pointermove', e => {
+      const was = pts.get(e.pointerId); if (!was || !el()) return;
+      const now = [e.clientX, e.clientY];
+      if (pts.size === 2) {
+        const other = [...pts].find(p => p[0] !== e.pointerId)[1], gap = (a) => Math.hypot(a[0] - other[0], a[1] - other[1]);
+        dragged = true; zoom(gap(was) / Math.max(1, gap(now)), (now[0] + other[0]) / 2, (now[1] + other[1]) / 2);
+      } else if (!dragged && Math.hypot(now[0] - from[0], now[1] - from[1]) < 5) return;
+      dragged = true;
+      const a = at(...was), b = at(...now), k = pts.size === 2 ? .5 : 1;
+      set({ ...view, x: view.x - (b[0] - a[0]) * k, y: view.y - (b[1] - a[1]) * k });
+      pts.set(e.pointerId, now);
+    });
+    ['pointerup', 'pointercancel'].forEach(n => root.addEventListener(n, e => pts.delete(e.pointerId)));
+    app.addEventListener('click', e => { if (dragged && on(e)) { e.stopPropagation(); dragged = false; } }, true); // a drag is not a click
+    const hint = (e, lit) => { const g = e.target.closest && e.target.closest('g.site'); if (g) app.querySelectorAll('.link').forEach(l => { if (l.dataset.from === g.dataset.id || l.dataset.to === g.dataset.id) l.classList.toggle('lit', lit); }); };
+    app.addEventListener('mouseover', e => hint(e, true)); app.addEventListener('mouseout', e => hint(e, false));
+    app.addEventListener('focusin', e => hint(e, true)); app.addEventListener('focusout', e => hint(e, false));
+  }
+  root.BLMap = { render, zoom, show, attach };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

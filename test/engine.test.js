@@ -139,3 +139,10 @@ test('cash always reconciles, and games survive save/load', () => {
     s = JSON.parse(JSON.stringify(s)); }
   assert.equal(s.history.length, 20);
 });
+
+test('every car has its own drawing and every wheel sits under the car', () => {
+  require('../js/cars.js');
+  const C = globalThis.BLCars, seen = new Set();
+  D.LEGACY.concat(D.PROJECTS).forEach(m => { const c = C[m.id]; assert.ok(c, m.id); const all = c.b + c.g + c.l; assert.ok(!seen.has(all), `${m.id} is a copy`); seen.add(all);
+    assert.ok(c.w[0] - c.r > 0 && c.w[1] + c.r < c.L, m.id); });
+});

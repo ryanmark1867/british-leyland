@@ -14,8 +14,9 @@ Play online at <https://ryanmark1867.github.io/british-leyland/>, or open `index
 |---|---|
 | `js/data.js` | Every number, car, factory, supplier, project and headline. Tune the game here. |
 | `js/engine.js` | The rules. No interface code, so it runs in Node as well. |
-| `js/art.js` | Plughole, marque badges and car drawings. |
-| `js/map.js` | The map, railways and motorways. |
+| `js/cars.js` | A line drawing for each car, in centimetres. See [docs/ART-SOURCES.md](docs/ART-SOURCES.md). |
+| `js/art.js` | Plughole, marque badges and the code that inks the drawings. |
+| `js/map.js` | The Underground-style map, with zoom and drag. Motorways appear as they open. |
 | `js/ui.js`, `css/style.css` | The interface. |
 | `test/` | Rules tests: `node --test` |
 | `tools/simulate.js` | Plays 300 games per strategy to check balance: `node tools/simulate.js` |

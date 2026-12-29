@@ -3,7 +3,7 @@
   'use strict';
   const D = BLData, E = BLEngine, A = BLArt, SAVE = 'british-leyland-save';
   const $ = (q) => document.querySelector(q), dlg = $('#dlg');
-  let s = null, whole = false, rules = 'hard';
+  let s = null, rules = 'hard';
 
   // --- formatting ---
   const money = (n) => { const a = Math.abs(n), sg = n < 0 ? '−' : '';
@@ -33,7 +33,7 @@
 
   // --- main screen ---
   function render() {
-    const scroll = { strip: ($('.strip') || {}).scrollLeft || 0, tray: ($('.tray') || {}).scrollTop || 0 };
+    const strip = $('.strip') || {}, scroll = { left: strip.scrollLeft || 0, top: strip.scrollTop || 0, tray: ($('.tray') || {}).scrollTop || 0 };
     const t = Math.min(s.turn, s.cfg.turns - 1), gov = E.government(t), left = E.pending(s).length;
     const last = s.history[s.history.length - 1], prev = s.history[s.history.length - 2];
     const delta = last ? last.cash - (prev ? prev.cash : s.cfg.startCash) : null;
@@ -48,21 +48,22 @@
           : btn('end', '', left ? `${left} decision${left > 1 ? 's' : ''} to make` : `End ${E.label(t)}`, 'primary', left ? 'aria-disabled="true"' : '')}
           ${btn('menu', '', 'Menu', 'quiet')}</div>
       </header>
-      <div class="strip" tabindex="0" aria-label="Your cars">
-        ${s.ready.map(readyCard).join('')}
-        ${s.projects.slice().sort((a, b) => a.turnsLeft - b.turnsLeft).map(devCard).join('')}
-        ${s.models.slice().sort((a, b) => (b.launched || -1) - (a.launched || -1)).map(modelCard).join('')}
-      </div>
       <main>
-        <section class="mapwrap">${BLMap.render(s, whole)}
-          <div class="mapbar">${btn('zoom', '', whole ? 'Zoom to the factories' : 'Show all of Britain', 'quiet')}</div>
-          <div class="key"><span><i class="k f"></i>Factory</span><span><i class="k s"></i>Supplier</span><span><i class="k o"></i>Supplier you own</span><span><i class="k h"></i>Research</span><span><i class="k a"></i>On strike</span></div>
+        <section class="strip" tabindex="0" aria-label="Your cars">
+          ${group('Ready to build', s.ready.map(readyCard))}
+          ${group('In development', s.projects.slice().sort((a, b) => a.turnsLeft - b.turnsLeft).map(devCard))}
+          ${group('In production', s.models.slice().sort((a, b) => (b.launched || -1) - (a.launched || -1)).map(modelCard))}
+        </section>
+        <section class="mapwrap">${BLMap.render(s)}
+          <div class="mapbar">${btn('zoom', 'in', '+', '', 'aria-label="Zoom in"')}${btn('zoom', 'out', '−', '', 'aria-label="Zoom out"')}${btn('zoom', 'home', 'Factories')}${btn('zoom', 'all', 'All Britain')}</div>
+          <div class="key"><span><i class="k f"></i>Factory</span><span><i class="k s"></i>Supplier</span><span><i class="k o"></i>Supplier you own</span><span><i class="k h"></i>Research</span><span><i class="k a"></i>On strike</span><span><i class="k m"></i>Motorway</span><span><i class="k p"></i>Being built</span></div>
         </section>
         <section class="tray" aria-label="In-tray">${tray()}</section>
       </main>`;
-    $('.strip').scrollLeft = scroll.strip; $('.tray').scrollTop = scroll.tray;
+    $('.strip').scrollLeft = scroll.left; $('.strip').scrollTop = scroll.top; $('.tray').scrollTop = scroll.tray;
     save();
   }
+  const group = (title, cards) => cards.length ? `<h2>${title} <span>${cards.length}</span></h2>${cards.join('')}` : '';
   const cardTop = (id) => { const c = E.spec(id); return `${A.car(c)}<h3>${c.name}</h3><p class="mq">${A.badge(c.marque)} ${CAT[c.cat]}</p>`; };
   function modelCard(m) {
     const c = E.spec(m.id), y = yearsOn(m);
@@ -219,7 +220,7 @@
   const ACT = {
     close, intro, ending: endingDialog, site: (id) => siteDialog(id), model: (id) => modelDialog(id), project: (id) => projectDialog(id),
     pick: (id) => pickDialog(id), launch: (id) => launchDialog(id), perks: (id) => perksDialog(id),
-    zoom() { whole = !whole; render(); }, menu: intro, rules(id) { rules = id; },
+    zoom(how) { if (how === 'in') BLMap.zoom(.7); else if (how === 'out') BLMap.zoom(1 / .7); else BLMap.show(how); }, menu: intro, rules(id) { rules = id; },
     new() { s = E.newGame(null, D.RULESETS[rules].set); close(); render(); },
     resume() { s = load(); close(); render(); },
     pay(id) { E.setUnion(s, id, 'accept'); render(); }, refuse(id) { E.setUnion(s, id, 'refuse'); render(); },
@@ -244,6 +245,7 @@
   document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('g.site')) { e.preventDefault(); fire(e); } });
   dlg.addEventListener('cancel', e => { if (!s) e.preventDefault(); });
 
+  BLMap.attach($('#app'));
   const kept = load(); // draw something behind the title card without touching the save
   s = kept || E.newGame(1);
   if (kept) render(); else { render(); try { localStorage.removeItem(SAVE); } catch (e) {} }

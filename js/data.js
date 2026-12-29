@@ -78,97 +78,98 @@
     leyland:  { name: 'Leyland',    color: '#1c3f8b' }
   };
 
+  // x, y = position on the map's own grid (see map.js); side = where the label goes.
   const FACTORIES = [
-    { id: 'longbridge', name: 'Longbridge', town: 'Birmingham', lon: -2.22, lat: 52.30, side: 'l' },
-    { id: 'cowley',     name: 'Cowley',     town: 'Oxford',     lon: -1.12, lat: 51.86, side: 'r' },
-    { id: 'abingdon',   name: 'Abingdon',   town: 'Abingdon',   lon: -1.62, lat: 51.60, side: 'l' },
-    { id: 'canley',     name: 'Canley',     town: 'Coventry',   lon: -1.30, lat: 52.28, side: 'r' },
-    { id: 'speke',      name: 'Speke',      town: 'Liverpool',  lon: -2.86, lat: 53.35, side: 'l' },
-    { id: 'browns',     name: 'Browns Lane',town: 'Coventry',   lon: -1.18, lat: 52.62, side: 'r' },
-    { id: 'solihull',   name: 'Solihull',   town: 'Solihull',   lon: -1.76, lat: 52.55, side: 't' }
+    { id: 'longbridge', name: 'Longbridge', town: 'Birmingham', x: 250, y: 370, side: 'l' },
+    { id: 'cowley',     name: 'Cowley',     town: 'Oxford',     x: 420, y: 460, side: 'r' },
+    { id: 'abingdon',   name: 'Abingdon',   town: 'Abingdon',   x: 420, y: 520, side: 'l' },
+    { id: 'canley',     name: 'Canley',     town: 'Coventry',   x: 430, y: 340, side: 'r' },
+    { id: 'speke',      name: 'Speke',      town: 'Liverpool',  x: 110, y: 90, side: 'bl' },
+    { id: 'browns',     name: 'Browns Lane',town: 'Coventry',   x: 460, y: 240, side: 'l' },
+    { id: 'solihull',   name: 'Solihull',   town: 'Solihull',   x: 320, y: 300, side: 'l' }
   ];
 
   // Each supplier can stop one factory. Component types are from the brief; the pairings are a draft assumption.
   const SUPPLIERS = [
-    { id: 'dunlop',   name: 'Dunlop',      part: 'tyres',      feeds: 'longbridge', lon: -2.52, lat: 52.62, side: 'l' },
-    { id: 'avon',     name: 'Avon',        part: 'tyres',      feeds: 'cowley',     lon: -2.14, lat: 51.32, side: 'b' },
-    { id: 'lucas',    name: 'Lucas',       part: 'electrical', feeds: 'canley',     lon: -2.02, lat: 52.86, side: 't' },
-    { id: 'unipart',  name: 'Unipart',     part: 'electrical', feeds: 'cowley',     lon: -1.02, lat: 51.45, side: 'b' },
-    { id: 'borg',     name: 'Borg-Warner', part: 'gearboxes',  feeds: 'browns',     lon: -0.23, lat: 51.98, side: 't' },
-    { id: 'laycock',  name: 'Laycock',     part: 'gearboxes',  feeds: 'speke',      lon: -1.47, lat: 53.38, side: 'r' },
-    { id: 'girling',  name: 'Girling',     part: 'brakes',     feeds: 'solihull',   lon: -3.02, lat: 51.68, side: 'l' },
-    { id: 'lockheed', name: 'Lockheed',    part: 'brakes',     feeds: 'abingdon',   lon: -1.78, lat: 52.03, side: 'r' }
+    { id: 'dunlop',   name: 'Dunlop',      part: 'tyres',      feeds: 'longbridge', x: 150, y: 270, side: 'l' },
+    { id: 'avon',     name: 'Avon',        part: 'tyres',      feeds: 'cowley',     x: 250, y: 600, side: 'b' },
+    { id: 'lucas',    name: 'Lucas',       part: 'electrical', feeds: 'canley',     x: 230, y: 210, side: 'r' },
+    { id: 'unipart',  name: 'Unipart',     part: 'electrical', feeds: 'cowley',     x: 500, y: 600, side: 'b' },
+    { id: 'borg',     name: 'Borg-Warner', part: 'gearboxes',  feeds: 'browns',     x: 620, y: 400, side: 'r' },
+    { id: 'laycock',  name: 'Laycock',     part: 'gearboxes',  feeds: 'speke',      x: 400, y: 70, side: 'r' },
+    { id: 'girling',  name: 'Girling',     part: 'brakes',     feeds: 'solihull',   x: 80, y: 510, side: 't' },
+    { id: 'lockheed', name: 'Lockheed',    part: 'brakes',     feeds: 'abingdon',   x: 350, y: 390, side: 'l' }
   ];
 
   const RESEARCH = [
-    { id: 'chessers',  name: 'Chessers',      county: 'Buckinghamshire', lon: -0.62, lat: 51.70, side: 'r' },
-    { id: 'linkage',   name: 'Linkage Abbey', county: 'Norfolk',         lon: 0.62,  lat: 52.55, side: 'b' },
-    { id: 'dithering', name: 'Much Dithering', county: 'Somerset',       lon: -3.20, lat: 51.02, side: 'l' }
+    { id: 'chessers',  name: 'Chessers',      county: 'Buckinghamshire', x: 560, y: 500, side: 'bl' },
+    { id: 'linkage',   name: 'Linkage Abbey', county: 'Norfolk',         x: 720, y: 250, side: 'l' },
+    { id: 'dithering', name: 'Much Dithering', county: 'Somerset',       x: 110, y: 640, side: 'r' }
   ];
 
   /* Cars on sale in January 1970. since = year introduced. hist = thousands built each year from 1970.
    * grade: A = published yearly figures; B = published totals or anchor years, spread over the years by us;
    * C = estimate, no usable figures found. Sources and working: docs/SALES-SOURCES.md.
    * After hist runs out sales fall 25% a year. `pays` = profitable (brief: Land Rover, Jaguar, MG and Triumph
-   * are the stars; "almost everything else" is a dog). art = silhouette, paint = body colour. */
-  const M = (id, name, marque, cat, since, factory, pays, art, paint, grade, hist) =>
-    ({ id, name, marque, cat, since, factory, pays, art, paint, grade, hist });
+   * are the stars; "almost everything else" is a dog). paint = body colour; the drawings are in cars.js. */
+  const M = (id, name, marque, cat, since, factory, pays, paint, grade, hist) =>
+    ({ id, name, marque, cat, since, factory, pays, paint, grade, hist });
   const LEGACY = [
-    M('mini',     'Mini',               'austin',   'mass',   1959, 'longbridge', false, 'mini',     '#c23b22', 'A', [278.9,318.5,306.9,295.2,255.3,200.3,203.6,212.3,196.8,165.5]),
-    M('ado16',    '1100/1300',          'austin',   'mass',   1962, 'longbridge', false, 'small',    '#8fb3c9', 'A', [204.3,199.8,134.1,82.8,17.2,4.9]),
-    M('landcrab', '1800 "Landcrab"',    'austin',   'mass',   1964, 'longbridge', false, 'saloon',   '#d8cfae', 'A', [38,40.3,31.9,35.2,22.6,6.4]),
-    M('maxi',     'Maxi',               'austin',   'mass',   1969, 'cowley',     false, 'hatch',    '#b98a2f', 'A', [30.9,47.6,68.7,65.1,44.6,35.4,36.9,32.5,38.6,27.5]),
-    M('minor',    'Minor',              'morris',   'mass',   1948, 'cowley',     false, 'minor',    '#6c7f73', 'C', [40,15]),
-    M('oxford',   'Oxford',             'morris',   'mass',   1959, 'cowley',     false, 'fin',      '#4a6b8a', 'B', [22,7.3]),
-    M('mgb',      'MGB',                'mg',       'sports', 1962, 'abingdon',   true,  'roadster', '#a51c1c', 'A', [35.7,39,34.3,32,29.2,27.3,28.6,28.7,27.4,23.4]),
-    M('midget',   'Midget',             'mg',       'sports', 1961, 'abingdon',   true,  'roadster', '#e07b1a', 'A', [15.5,16.3,15.9,14.6,13.5,13.8,16.7,14.3,14.3,9.8]),
-    M('sprite',   'Sprite',             'healey',   'sports', 1958, 'abingdon',   true,  'roadster', '#2f6d46', 'A', [1.1,1.1]),
-    M('herald',   'Herald',             'triumph',  'sports', 1959, 'canley',     true,  'fin',      '#dcdccf', 'B', [22,9.2]),
-    M('spitfire', 'Spitfire',           'triumph',  'sports', 1962, 'canley',     true,  'roadster', '#e3b81c', 'B', [16.3,17.1,17.1,17.1,17.1,16.7,16.7,16.7,16.7,16.7]),
-    M('t2000',    '2000/2.5 PI',        'triumph',  'sports', 1963, 'canley',     true,  'saloon',   '#31536e', 'B', [27,30.5,27,28,25,23,20,8.5]),
-    M('tr6',      'TR6',                'triumph',  'sports', 1969, 'speke',      true,  'roadster', '#1f5f8b', 'B', [11.5,12.5,12.5,13.5,14.7,10.5,7.7]),
-    M('gt6',      'GT6',                'triumph',  'sports', 1966, 'speke',      true,  'coupe',    '#7b2d5b', 'B', [4.9,4,4,4]),
-    M('t1300',    '1300',               'triumph',  'sports', 1965, 'speke',      false, 'small',    '#9a7b4f', 'B', [23.7]),
-    M('xj6',      'XJ6',                'jaguar',   'luxury', 1968, 'browns',     true,  'lowsaloon','#2c4a38', 'A', [21.8,27.5,20.2,22.9,32.8,20.2,21.5,19.4,24.3,11.7]),
-    M('etype',    'E-Type',             'jaguar',   'luxury', 1961, 'browns',     true,  'etype',    '#9c1c22', 'A', [6.4,3.4,4.3,5.1,1.9]),
-    M('j420g',    '420G',               'jaguar',   'luxury', 1961, 'browns',     false, 'bigsaloon','#5b5f66', 'B', [0.8]),
-    M('landrover','Land Rover',         'landrover','luxury', 1948, 'solihull',   true,  'landrover','#4d6b4a', 'A', [47.5,56.7,52.4,49.7,45.2,52.7,48.5,41.5,46.2,42.9]),
-    M('p6',       'P6 2000/3500',       'rover',    'luxury', 1963, 'solihull',   true,  'saloon',   '#7a5230', 'B', [32,36.8,34.9,33,27,26,18,3]),
-    M('p5b',      'P5B 3.5 Litre',      'rover',    'luxury', 1958, 'solihull',   false, 'bigsaloon','#2b2d33', 'B', [3.6,3.6,3.6,1.8])
+    M('mini',     'Mini',               'austin',   'mass',   1959, 'longbridge', false, '#c23b22', 'A', [278.9,318.5,306.9,295.2,255.3,200.3,203.6,212.3,196.8,165.5]),
+    M('ado16',    '1100/1300',          'austin',   'mass',   1962, 'longbridge', false, '#8fb3c9', 'A', [204.3,199.8,134.1,82.8,17.2,4.9]),
+    M('landcrab', '1800 "Landcrab"',    'austin',   'mass',   1964, 'longbridge', false, '#d8cfae', 'A', [38,40.3,31.9,35.2,22.6,6.4]),
+    M('maxi',     'Maxi',               'austin',   'mass',   1969, 'cowley',     false, '#b98a2f', 'A', [30.9,47.6,68.7,65.1,44.6,35.4,36.9,32.5,38.6,27.5]),
+    M('minor',    'Minor',              'morris',   'mass',   1948, 'cowley',     false, '#6c7f73', 'C', [40,15]),
+    M('oxford',   'Oxford',             'morris',   'mass',   1959, 'cowley',     false, '#4a6b8a', 'B', [22,7.3]),
+    M('mgb',      'MGB',                'mg',       'sports', 1962, 'abingdon',   true,  '#a51c1c', 'A', [35.7,39,34.3,32,29.2,27.3,28.6,28.7,27.4,23.4]),
+    M('midget',   'Midget',             'mg',       'sports', 1961, 'abingdon',   true,  '#e07b1a', 'A', [15.5,16.3,15.9,14.6,13.5,13.8,16.7,14.3,14.3,9.8]),
+    M('sprite',   'Sprite',             'healey',   'sports', 1958, 'abingdon',   true,  '#2f6d46', 'A', [1.1,1.1]),
+    M('herald',   'Herald',             'triumph',  'sports', 1959, 'canley',     true,  '#dcdccf', 'B', [22,9.2]),
+    M('spitfire', 'Spitfire',           'triumph',  'sports', 1962, 'canley',     true,  '#e3b81c', 'B', [16.3,17.1,17.1,17.1,17.1,16.7,16.7,16.7,16.7,16.7]),
+    M('t2000',    '2000/2.5 PI',        'triumph',  'sports', 1963, 'canley',     true,  '#31536e', 'B', [27,30.5,27,28,25,23,20,8.5]),
+    M('tr6',      'TR6',                'triumph',  'sports', 1969, 'speke',      true,  '#1f5f8b', 'B', [11.5,12.5,12.5,13.5,14.7,10.5,7.7]),
+    M('gt6',      'GT6',                'triumph',  'sports', 1966, 'speke',      true,  '#7b2d5b', 'B', [4.9,4,4,4]),
+    M('t1300',    '1300',               'triumph',  'sports', 1965, 'speke',      false, '#9a7b4f', 'B', [23.7]),
+    M('xj6',      'XJ6',                'jaguar',   'luxury', 1968, 'browns',     true,  '#2c4a38', 'A', [21.8,27.5,20.2,22.9,32.8,20.2,21.5,19.4,24.3,11.7]),
+    M('etype',    'E-Type',             'jaguar',   'luxury', 1961, 'browns',     true,  '#9c1c22', 'A', [6.4,3.4,4.3,5.1,1.9]),
+    M('j420g',    '420G',               'jaguar',   'luxury', 1961, 'browns',     false, '#5b5f66', 'B', [0.8]),
+    M('landrover','Land Rover',         'landrover','luxury', 1948, 'solihull',   true,  '#4d6b4a', 'A', [47.5,56.7,52.4,49.7,45.2,52.7,48.5,41.5,46.2,42.9]),
+    M('p6',       'P6 2000/3500',       'rover',    'luxury', 1963, 'solihull',   true,  '#7a5230', 'B', [32,36.8,34.9,33,27,26,18,3]),
+    M('p5b',      'P5B 3.5 Litre',      'rover',    'luxury', 1958, 'solihull',   false, '#2b2d33', 'B', [3.6,3.6,3.6,1.8])
   ];
 
   /* New projects. odds = chance the finished car makes money (draft assumption; the player sees only a verdict).
    * from = first turn index it can be started. real = reached production in the real world. */
-  const P = (id, name, marque, cat, odds, from, real, art, paint, note) =>
-    ({ id, name, marque, cat, odds, from, real, art, paint, note });
+  const P = (id, name, marque, cat, odds, from, real, paint, note) =>
+    ({ id, name, marque, cat, odds, from, real, paint, note });
   const PROJECTS = [
-    P('marina',    'Marina',          'morris',   'mass',   0.65, 0, true,  'saloon',   '#d98324', 'A Cortina fighter built out of old Minor parts. Quick and cheap.'),
-    P('stag',      'Stag',            'triumph',  'sports', 0.60, 0, true,  'roadster', '#6b2f23', 'A V8 grand tourer. Best not to ask about the cooling.'),
-    P('rangerover','Range Rover',     'landrover','luxury', 0.95, 0, true,  'rangerover','#c7a24a','Hose-out interior, V8 engine, goes anywhere. Looks like a winner.'),
-    P('allegro',   'Allegro',         'austin',   'mass',   0.40, 0, true,  'allegro',  '#8a9a3b', 'The stylist drew a sleek one. Then the heater arrived. Square steering wheel.'),
-    P('ninex',     '9X',              'austin',   'mass',   0.75, 0, false, 'mini',     '#3f7f8c', 'Issigonis wants to replace the Mini with something smaller, roomier and lighter.'),
-    P('dolomite',  'Dolomite Sprint', 'triumph',  'sports', 0.75, 0, true,  'saloon',   '#e0a81c', 'Sixteen valves in a sensible suit. BMW ought to worry.'),
-    P('ado21',     'ADO21',           'mg',       'sports', 0.65, 0, false, 'wedge',    '#1f7a5c', 'A mid-engined MG wedge to succeed the MGB.'),
-    P('p6bs',      'P6BS',            'rover',    'luxury', 0.60, 0, false, 'wedge',    '#8c8f94', 'A mid-engined V8 Rover. Jaguar would rather you did not.'),
-    P('p8',        'P8',              'rover',    'luxury', 0.60, 0, false, 'bigsaloon','#3d4f6b', 'A big V8 saloon aimed at Mercedes. Also, awkwardly, at Jaguar.'),
-    P('series3',   'Land Rover Series III','landrover','luxury',0.95,0,true,'landrover','#8b8f5a', 'The same Land Rover with a plastic grille. Farmers will cope.'),
-    P('mgbv8',     'MGB GT V8',       'mg',       'sports', 0.70, 1, true,  'coupe',    '#c0561f', 'The Rover V8 dropped into an MGB GT. It fits. Mostly.'),
-    P('p76',       'P76',             'leyland',  'mass',   0.55, 2, true,  'bigsaloon','#b5651d', 'From the Australians: a big saloon with a boot that swallows a 44-gallon drum.'),
-    P('xjs',       'XJ-S',            'jaguar',   'luxury', 0.75, 3, true,  'coupe',    '#3d5a45', 'Following the E-Type is a thankless job. Flying buttresses will not help.'),
-    P('princess',  'Princess',       'leyland',  'mass',   0.55, 3, true,  'wedgesaloon','#a89b3c','A proper wedge, and it rides beautifully. Should have been a hatchback.'),
-    P('tr7',       'TR7',             'triumph',  'sports', 0.55, 3, true,  'wedge',    '#d9b22b', 'The shape of things to come, says the advert.'),
-    P('sd1',       'SD1',             'rover',    'luxury', 0.80, 4, true,  'fastback', '#b03a2e', 'Ferrari Daytona looks at Solihull prices. Car of the Year material.'),
-    P('sd2',       'SD2',             'triumph',  'sports', 0.60, 5, false, 'hatch',    '#4f7d3a', 'A sharp hatchback to replace the Dolomite.'),
-    P('lynx',      'Lynx',            'triumph',  'sports', 0.65, 7, false, 'fastback', '#7b8f2a', 'A stretched four-seat TR7 with the Rover V8.'),
-    P('metro',     'ADO88',           'austin',   'mass',   0.80, 9, true,  'hatch',    '#c8202f', 'A supermini to take on the Fiesta. A British car to beat the world?'),
-    P('xj40',      'XJ40',            'jaguar',   'luxury', 0.75, 9, false, 'lowsaloon','#51606e', 'The next XJ. Engineering says it will be ready when it is ready.'),
-    P('broadside', 'Broadside',       'triumph',  'sports', 0.60, 12, false,'wedge',    '#a33b6b', 'A TR7 derivative for both MG and Triumph, pleasing neither.'),
-    P('ado74',     'ADO74',           'austin',   'mass',   0.60, 4, false, 'hatch',    '#5a8f9c', 'A supermini to answer the Fiat 127. Needs a new engine, naturally.'),
-    P('rr4',       'Range Rover Four-Door','landrover','luxury',0.90,10,true,'rangerover','#4a5a3c','Two extra doors. Customers have been asking since the day it was launched.'),
-    P('maestro',   'LM10 Maestro',    'austin',   'mass',   0.60, 12, true, 'hatch',    '#2f5fa0', 'A family hatchback to face the Golf, only somewhat later than the Golf.'),
-    P('ninety',    'Land Rover Ninety','landrover','luxury',0.95, 13, true, 'landrover','#a9a184', 'Coil springs at last. Your spine will thank you.'),
-    P('montego',   'LM11 Montego',    'austin',   'mass',   0.55, 14, true, 'saloon',   '#8c2f39', 'The Maestro with a boot, for the company-car park.'),
-    P('xj41',      'XJ41',            'jaguar',   'luxury', 0.65, 14, false,'etype',    '#2f3f36', 'The true E-Type successor, provided nobody keeps adding weight.')
+    P('marina',    'Marina',          'morris',   'mass',   0.65, 0, true,  '#d98324', 'A Cortina fighter built out of old Minor parts. Quick and cheap.'),
+    P('stag',      'Stag',            'triumph',  'sports', 0.60, 0, true,  '#6b2f23', 'A V8 grand tourer. Best not to ask about the cooling.'),
+    P('rangerover','Range Rover',     'landrover','luxury', 0.95, 0, true,  '#c7a24a','Hose-out interior, V8 engine, goes anywhere. Looks like a winner.'),
+    P('allegro',   'Allegro',         'austin',   'mass',   0.40, 0, true,  '#8a9a3b', 'The stylist drew a sleek one. Then the heater arrived. Square steering wheel.'),
+    P('ninex',     '9X',              'austin',   'mass',   0.75, 0, false, '#3f7f8c', 'Issigonis wants to replace the Mini with something smaller, roomier and lighter.'),
+    P('dolomite',  'Dolomite Sprint', 'triumph',  'sports', 0.75, 0, true,  '#e0a81c', 'Sixteen valves in a sensible suit. BMW ought to worry.'),
+    P('ado21',     'ADO21',           'mg',       'sports', 0.65, 0, false, '#1f7a5c', 'A mid-engined MG wedge to succeed the MGB.'),
+    P('p6bs',      'P6BS',            'rover',    'luxury', 0.60, 0, false, '#8c8f94', 'A mid-engined V8 Rover. Jaguar would rather you did not.'),
+    P('p8',        'P8',              'rover',    'luxury', 0.60, 0, false, '#3d4f6b', 'A big V8 saloon aimed at Mercedes. Also, awkwardly, at Jaguar.'),
+    P('series3',   'Land Rover Series III','landrover','luxury',0.95,0,true,'#8b8f5a', 'The same Land Rover with a plastic grille. Farmers will cope.'),
+    P('mgbv8',     'MGB GT V8',       'mg',       'sports', 0.70, 1, true,  '#c0561f', 'The Rover V8 dropped into an MGB GT. It fits. Mostly.'),
+    P('p76',       'P76',             'leyland',  'mass',   0.55, 2, true,  '#b5651d', 'From the Australians: a big saloon with a boot that swallows a 44-gallon drum.'),
+    P('xjs',       'XJ-S',            'jaguar',   'luxury', 0.75, 3, true,  '#3d5a45', 'Following the E-Type is a thankless job. Flying buttresses will not help.'),
+    P('princess',  'Princess',       'leyland',  'mass',   0.55, 3, true,  '#a89b3c','A proper wedge, and it rides beautifully. Should have been a hatchback.'),
+    P('tr7',       'TR7',             'triumph',  'sports', 0.55, 3, true,  '#d9b22b', 'The shape of things to come, says the advert.'),
+    P('sd1',       'SD1',             'rover',    'luxury', 0.80, 4, true,  '#b03a2e', 'Ferrari Daytona looks at Solihull prices. Car of the Year material.'),
+    P('sd2',       'SD2',             'triumph',  'sports', 0.60, 5, false, '#4f7d3a', 'A sharp hatchback to replace the Dolomite.'),
+    P('lynx',      'Lynx',            'triumph',  'sports', 0.65, 7, false, '#7b8f2a', 'A stretched four-seat TR7 with the Rover V8.'),
+    P('metro',     'ADO88',           'austin',   'mass',   0.80, 9, true,  '#c8202f', 'A supermini to take on the Fiesta. A British car to beat the world?'),
+    P('xj40',      'XJ40',            'jaguar',   'luxury', 0.75, 9, false, '#51606e', 'The next XJ. Engineering says it will be ready when it is ready.'),
+    P('broadside', 'Broadside',       'triumph',  'sports', 0.60, 12, false,'#a33b6b', 'A TR7 derivative for both MG and Triumph, pleasing neither.'),
+    P('ado74',     'ADO74',           'austin',   'mass',   0.60, 4, false, '#5a8f9c', 'A supermini to answer the Fiat 127. Needs a new engine, naturally.'),
+    P('rr4',       'Range Rover Four-Door','landrover','luxury',0.90,10,true,'#4a5a3c','Two extra doors. Customers have been asking since the day it was launched.'),
+    P('maestro',   'LM10 Maestro',    'austin',   'mass',   0.60, 12, true, '#2f5fa0', 'A family hatchback to face the Golf, only somewhat later than the Golf.'),
+    P('ninety',    'Land Rover Ninety','landrover','luxury',0.95, 13, true, '#a9a184', 'Coil springs at last. Your spine will thank you.'),
+    P('montego',   'LM11 Montego',    'austin',   'mass',   0.55, 14, true, '#8c2f39', 'The Maestro with a boot, for the company-car park.'),
+    P('xj41',      'XJ41',            'jaguar',   'luxury', 0.65, 14, false,'#2f3f36', 'The true E-Type successor, provided nobody keeps adding weight.')
   ];
 
   /* Sales forecast, uncertainty and cost for each project: draft design values, not historical figures.
