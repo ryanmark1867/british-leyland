@@ -10,12 +10,12 @@ test('every turn has a paper, and no paper runs twice in a row', () => {
 test('front pages have no blanks left in them, whatever happens', () => {
   const seen = new Set();
   const base = { sales: [], strikes: [], recalls: [], finished: [], headline: 'x', label: 'y' };
-  const events = [{}, { strikes: ['speke'] }, { strikes: ['speke', 'cowley', 'canley'] }, { bailout: { amount: 6e7 } }, { threeDay: true }, { shut: { factory: 'cowley' } }, { recalls: ['mini'] }, { finished: ['marina'] }];
+  const events = [{}, { strikes: ['speke'] }, { strikes: ['speke', 'cowley', 'canley'] }, { bailout: { amount: 6e7 } }, { threeDay: true }, { shut: { factory: 'cowley' } }, { recalls: ['mini'] }, { scandal: { kind: 'star', name: 'Ari Kostas', deck: 'Oh dear.' } }, { scandal: { kind: 'fountain', name: 'Allegro', deck: 'Wet.' } }, { finished: ['marina'] }];
   for (let turn = 0; turn < 20; turn++) for (const e of events) {
     const r = { ...base, ...e, turn }, html = P.front(r, t, '', ''); seen.add(P.splash(r, t).key);
-    assert.doesNotMatch(html, /\{[nxm]\}|undefined|NaN|\[object/);
+    assert.doesNotMatch(html, /\{[nxmd]\}|undefined|NaN|\[object/);
   }
-  assert.equal(seen.size, 8);
+  assert.equal(seen.size, 10);
 });
 test('the worst news takes the splash', () => {
   const r = { turn: 0, headline: 'x', label: 'y', sales: [], strikes: ['speke'], recalls: ['mini'], finished: ['marina'], bailout: { amount: 6e7 } };

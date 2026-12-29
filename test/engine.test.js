@@ -1,9 +1,9 @@
 // Run with: node --test
 const test = require('node:test'); const assert = require('node:assert/strict');
-require('../js/data.js'); require('../js/engine.js');
+require('../js/data.js'); require('../js/engine.js'); require('../js/papers.js'); require('../js/desk.js');
 const E = globalThis.BLEngine, D = globalThis.BLData;
 const settle = (s, union = 'accept', supplier = 'shut') =>
-  E.pending(s).forEach(p => p.type === 'union' ? E.setUnion(s, p.id, union) : E.setSupplier(s, supplier));
+  E.pending(s).forEach(p => s.cfg.desk ? globalThis.BLDesk.choose(s, p.id, p.opts[0].k) : p.type === 'union' ? E.setUnion(s, p.id, union) : E.setSupplier(s, supplier));
 const turn = (s, u, x) => { settle(s, u, x); return E.endTurn(s); };
 const plain = { rivals: false, managers: false };
 const quiet = { rivals: false, managers: false, strikeChance: 0, politicsChance: 0, recallChance: 0 };
@@ -61,7 +61,7 @@ test('varied cars: own cost and sales within forecast; classes average near the 
     assert.ok(r.sales >= f.low - 250 && r.sales <= f.high + 250);
     E.launch(g, 'stag', 'speke', 't1300'); assert.equal(E.annualDemand(g, g.models.find(m => m.id === 'stag')), r.sales); }
   const b = E.newGame(1, D.RULESETS.brief.set); turn(b);
-  assert.equal(b.ready.find(x => x.id === 'stag').sales, 50e3); assert.equal(b.cfg.profitPerCar, 500);
+  assert.equal(b.ready.concat(b.models).find(x => x.id === 'stag').sales, 50e3); assert.equal(b.cfg.profitPerCar, 500);
 });
 test('a full factory needs a replacement; profitable cars cannot simply be axed', () => {
   const s = E.newGame(5, quiet); turn(s);

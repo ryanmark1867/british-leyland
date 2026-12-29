@@ -48,12 +48,20 @@
     sitesCapacity: 2,           // projects per stately home
     ownedSupplierCost: 100e3,   // running cost per turn of a supplier you own, scales with pay
     threeDayWeekOutput: 0.87,   // 1H 1974: two months of six at 3/5 output
+    // --- The in-tray: at most five decisions a turn (js/desk.js) ---
+    desk: false,                // both difficulty settings switch it on; false = every demand comes to you
+    payLines: { tight: 0.06, fair: 0.12, generous: 0.20 }, // managers settle up to inflation plus this
+    haggle: [1, 1, 0.94, 0.87, 0.80, 0.72], // share of a demand the manager ends up paying, by union skill
+    managedStrike: 0.5,         // a manager's refusal starts a strike this much less often than yours
+    supplierChance: 0.35,       // per turn, that a supplier strike reaches your desk
+    grant: 6e6,                 // what a contented Minister hands over
+    starRisk: 0.35,             // per turn, that a signed celebrity disgraces themselves
     win: { cash: 50e6, models: 8, modern: 3, pipeline: 2, bailouts: 1, passes: 4 }
   };
 
   const RULESETS = {
-    hard:  { name: 'Hard times', blurb: 'Each profitable car makes £200. New cars differ, rivals take sales, and your factory managers may be idiots.', set: { profitPerCar: 200 } },
-    brief: { name: 'As briefed', blurb: 'The brief’s own figures. Each profitable car makes £500, new cars in a class are all alike, and there are no rivals or managers.', set: { variedCars: false, rivals: false, managers: false } }
+    hard:  { name: 'Hard times', blurb: 'Each profitable car makes £120. New cars differ, rivals take sales, and your factory managers may be idiots.', set: { desk: true, profitPerCar: 120, factoryCostPerTurn: 1e6, bolshieMax: 0.15, managedStrike: 1, payLines: { tight: 0.05, fair: 0.10, generous: 0.16 } } },
+    brief: { name: 'As briefed', blurb: 'The gentler game, on the brief’s own figures. Each profitable car makes £500, new cars in a class are all alike, and there are no rivals or managers.', set: { desk: true, variedCars: false, rivals: false, managers: false } }
   };
 
   // UK retail price inflation, annual %.

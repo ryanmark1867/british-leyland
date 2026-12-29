@@ -43,17 +43,19 @@
     shut: { mirror: [['LOCKED OUT', 'No parts, no work, no wages at {x}.']], sun: [['GATES SLAM!', '{x} is SHUT because a supplier is on strike. Bonkers.']], express: [['NO PARTS, NO CARS AT {x}', 'A supplier’s dispute closes the factory for six months.']] },
     strike: { mirror: [['OUT AT {x}', 'They asked nicely. Then they asked for their coats.']], sun: [['NOT AGAIN!', '{x} walks out. It must be a day with a Y in it.']], express: [['WALK-OUT AT {x}', 'Management regrets. The union regrets. The customer has bought a Datsun.']] },
     recalls: { mirror: [['BRING IT BACK!', 'Owners of the {x} are told to keep calm and, where possible, stationary.']], sun: [['WHAT A LOAD OF OLD BRAKES!', 'The {x} goes back to the garage. Again.']], express: [['{x} IN RECALL SCARE', 'The company calls it a precaution. The AA calls it Tuesday.']] },
+    star: { mirror: [['FALLEN STAR', '{d} The workers would like to know what he was paid.']], sun: [['WHAT A STAR!', '{d} And guess whose cars he’s selling?']], express: [['LEYLAND STAR IN SCANDAL', '{d} The company is “considering its position”, which is under the desk.']] },
+    fountain: { mirror: [['ALL WASHED UP', '{d}']], sun: [['WHAT A SHOWER!', '{d}']], express: [['FLOOD AT THE MOTOR SHOW', '{d}']] },
     finished: { mirror: [['MADE IN BRITAIN', 'Meet the {x}. Built by experts, delayed by managers.']], sun: [['WHAT A BEAUTY!', 'It’s got curves, it’s British, and it’s called the {x}.']], express: [['BRITAIN’S NEW HOPE: THE {x}', 'It has four wheels and a heater. Delivery may take some time.']] }
   };
 
   // r: the turn report. t: { place, car, money, art } turn ids into words and pictures.
   function splash(r, t) {
     const paper = PAGES[r.turn].p, first = (a) => a && a.length ? a[0] : null;
-    const key = r.bailout ? 'bailout' : r.strikes.length >= 3 ? 'strikes' : r.threeDay ? 'threeDay' : r.shut ? 'shut' : r.strikes.length ? 'strike' : r.recalls.length ? 'recalls' : r.finished.length ? 'finished' : null;
+    const key = r.bailout ? 'bailout' : r.scandal ? r.scandal.kind : r.strikes.length >= 3 ? 'strikes' : r.threeDay ? 'threeDay' : r.shut ? 'shut' : r.strikes.length ? 'strike' : r.recalls.length ? 'recalls' : r.finished.length ? 'finished' : null;
     if (!key) return { key: 'quiet', head: r.headline, deck: 'A quiet six months at British Leyland. Nobody can remember the last one.' };
     const list = SPLASH[key][paper], [head, deck] = list[r.turn % list.length];
     const x = key === 'shut' ? t.place(r.shut.factory) : key === 'strike' ? t.place(r.strikes[0]) : key === 'recalls' ? t.car(first(r.recalls)) : key === 'finished' ? t.car(first(r.finished)) : '';
-    const fill = (s, up) => s.replace('{n}', r.strikes.length).replace('{x}', up ? x.toUpperCase() : x).replace('{m}', r.bailout ? t.money(r.bailout.amount) : '');
+    const fill = (s, up) => s.replace('{n}', r.strikes.length).replace('{x}', up ? x.toUpperCase() : x).replace('{d}', r.scandal ? r.scandal.deck : '').replace('{m}', r.bailout ? t.money(r.bailout.amount) : '');
     return { key, head: fill(head, true), deck: fill(deck) };
   }
   // news and accounts arrive as finished HTML and hold everything the player needs to know.
