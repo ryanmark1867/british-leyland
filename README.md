@@ -17,6 +17,7 @@ Play online at <https://ryanmark1867.github.io/british-leyland/>, or open `index
 | `js/cars.js` | A line drawing for each car, in centimetres. See [docs/ART-SOURCES.md](docs/ART-SOURCES.md). |
 | `js/art.js` | Plughole, marque badges and the code that inks the drawings. |
 | `js/map.js` | The Underground-style map, with zoom and drag. Motorways appear as they open. |
+| `js/press.js` | The Mirror, Sun and Express front pages: mastheads, splashes and side stories. Real headlines are listed in [docs/NEWSPAPER-SOURCES.md](docs/NEWSPAPER-SOURCES.md). |
 | `js/ui.js`, `css/style.css` | The interface. |
 | `js/feedback.js` | The feedback button and form. Posts to a small relay that files GitHub issues: see [tools/feedback-relay](tools/feedback-relay/README.md). |
 | `test/` | Rules and feedback tests: `node --test` |
@@ -44,7 +45,7 @@ In `CONFIG`, numbers marked `SPEC` come from the design brief. The rest are draf
 - Map positions around the Midlands are spread out so that sites can be clicked. Motorway routes and opening dates are approximate.
 - Rival launches (`RIVALS`): the cars are real, but launch turns are approximate and the shares they take are design values. The 1970 cars' sales estimates already reflect real competition to some degree, so those cars are hit a little twice.
 - Factory managers: the people are invented, and so are the rules for their skills, pay, sacking and poaching.
-- Headlines are for colour and change nothing.
+- The newspapers are parodies. Their headlines are for colour and change nothing. Headlines marked genuine really ran; every other story is invented.
 
 "As briefed" has no rivals or managers, because the brief gives no figures for them.
 

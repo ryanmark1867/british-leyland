@@ -75,6 +75,7 @@
   const readyCard = (r) => `<button class="cc ready" data-act="launch" data-id="${r.id}">${cardTop(r.id)}<p><b>Ready to build</b></p><p class="${r.pays ? 'pos' : 'neg'}">${r.pays ? 'Will make money' : 'Will lose money'}</p></button>`;
 
   // --- in-tray ---
+  const flag = (done) => `<span class="flag">${done ? 'Decided' : 'Decide'}</span>`;
   function tray() {
     if (s.over) return `<div class="memo"><h2>The decade is over</h2><p>${s.over.won ? 'You leave a going concern.' : 'Mrs Thatcher has sent a car.'}</p>${btn('ending', '', 'See the verdict', 'primary')}</div>`;
     let h = '';
@@ -87,13 +88,14 @@
     });
     if (s.supplierStrike) {
       const x = E.SUPPLIER[s.supplierStrike.id], f = E.FACTORY[x.feeds], ch = s.supplierStrike.choice;
-      h += `<div class="memo ${ch ? 'done' : ''}"><h2>${x.name} is on strike</h2><p>No ${x.part === 'electrical' ? 'electrics' : x.part} for ${f.name}. Buy the firm and inherit its union, or lose ${f.name}’s output until ${E.label(s.turn + 1)}.</p>
+      h += `<div class="memo ${ch ? 'done' : 'todo'}"><h2>${x.name} is on strike${flag(ch)}</h2><p>No ${x.part === 'electrical' ? 'electrics' : x.part} for ${f.name}. Buy the firm and inherit its union, or lose ${f.name}’s output until ${E.label(s.turn + 1)}.</p>
         <div class="row">${btn('supplier', 'buy', `Buy ${x.name}, ${money(s.cfg.supplierPrice)}`, ch === 'buy' ? 'sel' : '', s.cash < s.cfg.supplierPrice ? 'disabled' : '')}${btn('supplier', 'shut', `Shut ${f.name}`, ch === 'shut' ? 'sel' : '')}</div></div>`;
     }
     const rounds = Object.keys(s.unions).filter(id => s.unions[id].demand != null);
     if (rounds.length) {
       const free = !E.restricted(s);
-      h += `<div class="memo ${rounds.every(id => s.unions[id].choice) ? 'done' : ''}"><h2>Pay demands</h2><p>Refuse and they may walk out for six months.${s.managers ? ' A manager who is good with unions lowers the risk.' : ''}</p>
+      const all = rounds.every(id => s.unions[id].choice);
+      h += `<div class="memo ${all ? 'done' : 'todo'}"><h2>Pay demands${flag(all)}</h2><p>Refuse and they may walk out for six months.${s.managers ? ' A manager who is good with unions lowers the risk.' : ''}</p>
         <div class="row">${btn('all', 'accept', 'Accept all')}${free ? btn('all', 'refuse', 'Refuse all') : ''}</div>
         ${rounds.map(id => unionRow(id, free)).join('')}</div>`;
     } else if (s.turn === 0) h += `<div class="memo"><h2>Pay is £33 a week</h2><p>The unions have agreed to wait until 2H 1970. Enjoy it.</p></div>`;
@@ -193,12 +195,13 @@
     if (r.threeDay) it.push(['bad', 'The three-day week cost you 13% of output', 'Candles are extra.']);
     const best = r.sales.slice().sort((a, b) => b.cash - a.cash), M = r.money;
     const lines = [['Profitable cars', M.profits], ['Money-losing cars', M.losses], ['Factories and suppliers', M.sites], ['Development', M.development], ['Recalls', M.recalls], ['Suppliers bought', M.supplier], ['Managers', M.managers], ['Bailout', M.bailout]].filter(x => x[1]);
-    open(`<div class="paper"><p class="mast">The Longbridge Echo</p><p class="dl">${r.label}</p><h2>${r.headline}</h2>
-      <div class="cols"><div>${it.map(i => `<article class="${i[0]}"><h3>${i[1]}</h3><p>${i[2]}</p></article>`).join('') || '<p>A quiet six months. Nobody can remember the last one.</p>'}</div>
-      <div><table><caption>The accounts</caption>${lines.map(l => `<tr><td>${l[0]}</td><td>${signed(l[1])}</td></tr>`).join('')}<tr class="tot"><td>In the bank</td><td>${money(r.endCash)}</td></tr></table>
+    const news = it.map(i => `<article class="${i[0]}"><h3>${i[1]}</h3><p>${i[2]}</p></article>`).join('') || '<p>No strikes, no recalls, no news. Savour it.</p>';
+    const accounts = `<table><caption>The accounts</caption>${lines.map(l => `<tr><td>${l[0]}</td><td>${signed(l[1])}</td></tr>`).join('')}<tr class="tot"><td>In the bank</td><td>${money(r.endCash)}</td></tr></table>
       <table><caption>${num(r.units.all)} cars sold</caption><tr><td>UK and Ireland</td><td>${num(r.units.uk)}</td></tr><tr><td>US</td><td>${num(r.units.us)}</td></tr><tr><td>Europe</td><td>${num(r.units.eu)}</td></tr>${r.units.lost ? `<tr class="neg"><td>Lost to rivals</td><td>${num(r.units.lost)}</td></tr>` : ''}</table>
-      ${best.length ? `<p class="small">Best earner: ${name(best[0].id)}, ${signed(best[0].cash)}. Worst: ${name(best[best.length - 1].id)}, ${signed(best[best.length - 1].cash)}.</p>` : ''}</div></div>
-      <div class="row">${btn(s.over ? 'ending' : 'close', '', s.over ? 'See the verdict' : `On to ${E.label(s.turn)}`, 'primary')}</div></div>`, 'wide news');
+      ${best.length ? `<p class="small">Best earner: ${name(best[0].id)}, ${signed(best[0].cash)}. Worst: ${name(best[best.length - 1].id)}, ${signed(best[best.length - 1].cash)}.</p>` : ''}`;
+    open(`${BLPress.front(r, { place: placeName, car: name, money, art: (id) => A.car(E.spec(id)) }, news, accounts)}
+      <div class="row startbar">${btn(s.over ? 'ending' : 'close', '', s.over ? 'See the verdict' : `On to ${E.label(s.turn)}`, 'primary')}</div>`, 'wide news');
+    BLPress.fit(dlg.querySelector('.paper'));
   }
   function endingDialog() {
     const o = s.over, val = (t, n) => t.money ? money(n) : num(n);
