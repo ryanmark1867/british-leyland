@@ -33,6 +33,7 @@ A narrated tour, 1 minute 23 seconds. Click the picture to play it in your brows
 | `js/desk.js` | The in-tray: picks each turn's decisions and carries them out. |
 | `js/papers.js` | The words and people in the in-tray: celebrities, Ministers, managers' habits, interviews, publicity gambles. |
 | `js/faces.js` | Portraits of the celebrities and Ministers. |
+| `js/staff.js` | Portraits of the factory managers, each a recipe of head, hair, nose, mouth and clothes. A new name in `MANAGER_NAMES` needs a recipe here. |
 | `js/cars.js` | A line drawing for each car, in centimetres. See [docs/ART-SOURCES.md](docs/ART-SOURCES.md). |
 | `js/art.js` | Plughole, marque badges and the code that inks the drawings. |
 | `js/map.js` | The Underground-style map, with zoom and drag. Motorways appear as they open. |

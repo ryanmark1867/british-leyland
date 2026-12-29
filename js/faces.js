@@ -160,8 +160,10 @@
         ink('M97 94C96 112 88 122 90 130C93 134 98 131 101 134C105 131 110 133 112 128C111 120 107 114 107 106', 3) + ink('M88 147C96 144 107 145 115 142', 3.6) + ink('M88 147L85 151M95 155Q101 158 108 154', 2.2)];
     }
   };
-  const cache = {};
-  const face = (id, cls) => { if (!F[id]) return ''; if (!cache[id]) cache[id] = F[id]();
-    return `<svg class="face ${cls || ''}" viewBox="0 0 200 200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="200" height="200" fill="${cache[id][0]}"/>${cache[id][1]}</svg>`; };
-  root.BLFaces = { face, F };
+  // Clip shapes need ids of their own each time: a copy in a closed panel would otherwise break the visible one.
+  let copies = 0; const cache = {};
+  const card = (key, draw, cls) => { if (!cache[key]) cache[key] = draw(); const u = `c${++copies}-`;
+    return `<svg class="face ${cls || ''}" viewBox="0 0 200 200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="200" height="200" fill="${cache[key][0]}"/>${cache[key][1].replace(/id="|url\(#/g, m => m + u)}</svg>`; };
+  const face = (id, cls) => F[id] ? card(id, F[id], cls) : '';
+  root.BLFaces = { face, F, card, pen: { K, p, ink, tint, dot, head, ear, eye, suit, neck } };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

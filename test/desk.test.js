@@ -1,6 +1,6 @@
 // The in-tray: five decisions at most, three areas at least, and every paper does what it says.
 const test = require('node:test'), assert = require('node:assert/strict');
-['data', 'engine', 'papers', 'desk', 'faces'].forEach(f => require(`../js/${f}.js`));
+['data', 'engine', 'papers', 'desk', 'faces', 'staff'].forEach(f => require(`../js/${f}.js`));
 const E = globalThis.BLEngine, D = globalThis.BLData, K = globalThis.BLDesk, P = globalThis.BLPapers, F = globalThis.BLFaces;
 const hard = D.RULESETS.hard.set, BLANK = /undefined|NaN|\[object|\{[a-z]\}/;
 const answer = (s, n) => s.desk.papers.forEach((p, i) => { const o = p.opts.filter(x => !x.off); K.choose(s, i, o[(n + i * 7 + s.turn) % o.length].k); });
@@ -55,6 +55,8 @@ test('an approved car goes into production by itself when it pays', () => {
 });
 test('everyone with a portrait has one, and every trait has an incident', () => {
   P.STARS.concat(P.MINISTERS).forEach(x => assert.ok(F.F[x.id], x.id)); P.GAMBLES.filter(g => g.face).forEach(g => assert.ok(F.F[g.face]));
+  D.MANAGER_NAMES.concat(Object.values(D.FIRST_MANAGERS).map(m => m[0]), 'Toby Pelham').forEach(n => assert.doesNotMatch(F.staff(n), /undefined|NaN|^$/, n));
+  const all = Object.keys(F.STAFF).map(n => JSON.stringify(F.STAFF[n].slice(1))); assert.equal(new Set(all).size, all.length);
   for (const k in P.TRAITS) assert.ok(P.TRAITS[k].title && P.TRAITS[k].a.length === 2 && P.TRAITS[k].b.length === 2);
   P.STARS.forEach(x => assert.ok(x.car.length)); assert.ok(P.DEMANDS.filter(d => !d.party).length >= 5);
 });

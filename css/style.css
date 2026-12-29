@@ -161,3 +161,5 @@ article{margin-bottom:12px}article h3{font-size:18px;line-height:1.2}article.bad
 details.memo{padding:0 14px}details.memo[open]{padding-bottom:12px}summary{cursor:pointer;font-weight:700;font-size:16px;padding:11px 0}summary span{color:var(--mute);font-weight:400}details .union:last-child{margin-bottom:-12px}
 .dog{display:flex;gap:12px;align-items:center;border-top:1px solid var(--line);padding:9px 0}.dog>div:nth-child(2){flex:1}.dog button{white-space:nowrap}@media(max-width:500px){.dog{gap:8px;font-size:14px}.dog .mini{width:76px}}
 .trait{margin:3px 0 0}
+.staff{display:flex;gap:11px;align-items:flex-start}.staff .in{flex:1;min-width:0}.face.sm{width:62px;height:62px}.face.mid{width:84px;height:84px}
+.mgr{gap:8px}

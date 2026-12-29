@@ -95,7 +95,7 @@
     if (fx.length || star) h += fold('Publicity and trade', fx.length, `${star ? `<p>${star.name} is under contract until ${E.label(s.desk.star.until)}.</p>` : ''}<p>These move the sales of cars that make money.</p><table class="riv">${fx.map(x => `<tr><td><b>${FOR[x.tag] || 'Publicity'}</b><br>${say(x)}${x.id ? `, ${E.spec(x.id).name}` : ''}${x.cat ? `, ${CAT[x.cat].toLowerCase()} cars` : ''}</td><td class="${x.x < 1 ? 'neg' : 'pos'}">${x.x < 1 ? '−' : '+'}${Math.round(Math.abs(x.x - 1) * 100)}%<br><span class="at">${x.until > s.cfg.turns ? 'for good' : `to ${E.label(x.until)}`}</span></td></tr>`).join('')}</table>`);
     const others = Object.keys(s.unions).filter(id => s.unions[id].demand != null && !s.desk.papers.some(p => p.type === 'flash' && p.site === id));
     h += fold('Pay', others.length, `<p>${E.restricted(s) ? 'Bailout terms: every demand is met.' : `Your managers settle demands up to ${(K.theLine(s) * 100).toFixed(0)}% and refuse the rest. A good one talks the number down first.`}</p>${others.length ? `<table class="riv">${others.map(id => `<tr><td><b>${placeName(id)}</b><br>£${num(s.unions[id].pay)} a week now${s.unions[id].struck ? ', <span class="neg">out on strike</span>' : ''}</td><td>wants ${pct(E.netDemand(s.unions[id]))}</td></tr>`).join('')}</table>` : '<p>Nobody else is asking for a rise. Enjoy it.</p>'}`);
-    if (s.managers) h += fold('Factory managers', '', D.FACTORIES.map(f => { const m = s.managers[f.id]; return `<div class="union"><div class="mgr"><div><b>${m.name}</b><span class="at">${f.name}</span></div>${btn('manager', f.id, 'View', 'quiet', `aria-label="View ${m.name}, ${f.name}"`)}</div>${skills(m)}${trait(m)}</div>`; }).join(''));
+    if (s.managers) h += fold('Factory managers', '', D.FACTORIES.map(f => { const m = s.managers[f.id]; return `<div class="union staff">${BLFaces.staff(m.name)}<div class="in"><div class="mgr"><div><b>${m.name}</b><span class="at">${f.name}</span></div>${btn('manager', f.id, 'View', 'quiet', `aria-label="View ${m.name}, ${f.name}"`)}</div>${skills(m)}${trait(m)}</div></div>`; }).join(''));
     if (s.rivals) {
       const next = D.RIVALS.filter(r => r.turn > s.turn && r.turn <= s.turn + 2);
       h += fold('Rivals', s.rivals.length, `${s.rivals.length ? `<table class="riv">${s.rivals.map(x => { const d = E.RIVAL[x.id]; return `<tr><td><b>${d.maker} ${d.car}</b><br>${CAT[d.cat]}, ${MARKET[d.market]} sales</td><td class="neg">−${pct(x.take)}<br><span class="at">to ${E.label(x.until)}</span></td></tr>`; }).join('')}</table>` : '<p>Nobody has launched anything to worry you. Yet.</p>'}
@@ -108,8 +108,8 @@
   const tab = (area) => `<span class="tab a-${area}">${K.AREAS[area]}</span>`;
   const options = (p) => `<div class="opts">${p.opts.map(o => btn('choose', p.id, `${o.t}<small>${o.note}</small>`, p.choice === o.k ? 'sel' : '', `data-k="${o.k}" aria-pressed="${p.choice === o.k}" ${o.off ? 'disabled' : ''}`)).join('')}</div>`;
   function paper(p) {
-    const pic = p.face ? BLFaces.face(p.face) : p.area === 'product' && p.car ? `<div class="mini">${A.car(E.spec(p.car))}</div>` : '';
-    const who = p.who ? `<p class="ask">You ask: ${p.q}</p>${p.who.map((w, i) => `<div class="person"><h3>${w.name}</h3><p class="says">${p.answers[i]}</p>${skills(w)}</div>`).join('')}<p class="at">The dots are what each CV claims.</p>` : '';
+    const pic = p.face ? BLFaces.face(p.face) : p.name ? BLFaces.staff(p.name, 'mid') : p.area === 'product' && p.car ? `<div class="mini">${A.car(E.spec(p.car))}</div>` : '';
+    const who = p.who ? `<p class="ask">You ask: ${p.q}</p>${p.who.map((w, i) => `<div class="person staff">${BLFaces.staff(w.name)}<div class="in"><h3>${w.name}</h3><p class="says">${p.answers[i]}</p>${skills(w)}</div></div>`).join('')}<p class="at">The dots are what each CV claims.</p>` : '';
     const facts = p.facts ? `<dl class="facts">${p.facts.map(f => `<dt>${f[0]}</dt><dd>${f[1]}</dd>`).join('')}</dl>` : '';
     return `<article class="memo deskp ${p.choice ? 'done' : 'todo'}"><div class="top">${tab(p.area)}${flag(p.choice)}</div><h2>${p.title}</h2><div class="body">${pic}<p>${p.text}</p></div>${facts}${who}${options(p)}</article>`;
   }
@@ -134,15 +134,15 @@
     open(`${head('Which car should go?')}<p>These lose money on every one sold. The worst comes first. The public will write in about the Mini, the Minor and the Landcrab: UK sales fall 3% for a year.</p>${list.map(m => `<div class="dog"><div class="mini">${A.car(E.spec(m.id))}</div><div><b>${E.spec(m.id).name}</b><br>${E.FACTORY[m.factory].name}. Will lose about ${money(-K.worth(s, m))} a year</div>${btn('retire', m.id, 'Cancel it', 'danger')}</div>`).join('')}`);
   }
   function postsDialog() {
-    open(`${head('Whose job is it?')}${D.FACTORIES.map(f => { const m = s.managers[f.id]; return `<div class="union"><div class="mgr"><div><b>${m.name}</b><span class="at">${f.name}</span></div>${btn('manager', f.id, 'Replace', '', `aria-label="Replace ${m.name}, ${f.name}"`)}</div>${skills(m)}${trait(m)}</div>`; }).join('')}`);
+    open(`${head('Whose job is it?')}${D.FACTORIES.map(f => { const m = s.managers[f.id]; return `<div class="union staff">${BLFaces.staff(m.name)}<div class="in"><div class="mgr"><div><b>${m.name}</b><span class="at">${f.name}</span></div>${btn('manager', f.id, 'Replace', '', `aria-label="Replace ${m.name}, ${f.name}"`)}</div>${skills(m)}${trait(m)}</div></div>`; }).join('')}`);
   }
   function managerDialog(id) {
     const m = s.managers[id], f = E.FACTORY[id], why = moved(), can = !why;
-    open(`${head(`Who runs ${f.name}?`)}<div class="person"><h3>${m.name}</h3><p>${remark(m)}</p>${skills(m)}${trait(m)}
-        ${m.known ? '' : '<p class="at">Too new to judge: this is what the CV says.</p>'}${can ? `<div class="row">${btn('hire', '', 'Sack and promote the deputy', 'danger', `data-f="${id}"`)}</div>` : ''}</div>
+    open(`${head(`Who runs ${f.name}?`)}<div class="person staff">${BLFaces.staff(m.name, 'mid')}<div class="in"><h3>${m.name}</h3><p>${remark(m)}</p>${skills(m)}${trait(m)}
+        ${m.known ? '' : '<p class="at">Too new to judge: this is what the CV says.</p>'}${can ? `<div class="row">${btn('hire', '', 'Sack and promote the deputy', 'danger', `data-f="${id}"`)}</div>` : ''}</div></div>
       <p><b>Unions</b> lowers the chance of a strike when you refuse a demand. <b>Production</b> raises output and lowers the chance of a recall.</p>
       ${why ? `<p class="why">${why}</p>` : `<h3>Applicants this turn</h3><p>A CV can be one point out either way. You learn the truth after six months. Sacking costs ${money(s.cfg.managerPayoff)}.</p>
-      ${s.applicants.map((a, i) => `<div class="person"><h3>${a.name}</h3><p>${remark(a)}</p>${skills(a)}<div class="row">${btn('hire', i, `Hire ${a.name}`, 'primary', `data-f="${id}"`)}</div></div>`).join('')}`}`, 'wide');
+      ${s.applicants.map((a, i) => `<div class="person staff">${BLFaces.staff(a.name, 'mid')}<div class="in"><h3>${a.name}</h3><p>${remark(a)}</p>${skills(a)}<div class="row">${btn('hire', i, `Hire ${a.name}`, 'primary', `data-f="${id}"`)}</div></div></div>`).join('')}`}`, 'wide');
   }
   // --- dialogs ---
   const head = (t) => `<div class="dh">${A.plughole('sm')}<h2>${t}</h2>${btn('close', '', 'Close', 'quiet')}</div>`;
@@ -156,7 +156,7 @@
     const facts = u ? `<dl><dt>Pay</dt><dd>£${num(u.pay)} a week</dd><dt>Running cost</dt><dd>${money(E.siteCost(s, id))} a turn</dd><dt>Perks</dt><dd>${Object.keys(u.benefits).filter(k => u.benefits[k]).map(k => D.BENEFITS[k].name).join(', ') || 'None'}</dd></dl>` : '';
     if (E.FACTORY[id]) {
       const f = E.FACTORY[id], sup = D.SUPPLIERS.filter(x => x.feeds === id).map(x => `${x.name} (${x.part})`).join(', ');
-      return open(`${head(`${f.name}, ${f.town}`)}${facts}<p>Depends on ${sup}.</p>${s.managers ? `<div class="person"><h3>${s.managers[id].name}, manager</h3>${skills(s.managers[id])}<div class="row">${btn('manager', id, moved() ? 'View' : 'Replace')}</div></div>` : ''}<div class="grid">${E.modelsAt(s, id).map(modelCard).join('')}</div>`, 'wide');
+      return open(`${head(`${f.name}, ${f.town}`)}${facts}<p>Depends on ${sup}.</p>${s.managers ? `<div class="person staff">${BLFaces.staff(s.managers[id].name, 'mid')}<div class="in"><h3>${s.managers[id].name}, manager</h3>${skills(s.managers[id])}<div class="row">${btn('manager', id, moved() ? 'View' : 'Replace')}</div></div></div>` : ''}<div class="grid">${E.modelsAt(s, id).map(modelCard).join('')}</div>`, 'wide');
     }
     const x = E.SUPPLIER[id];
     open(`${head(x.name)}<p>Makes ${x.part === 'electrical' ? 'electrics' : x.part} for ${E.FACTORY[x.feeds].name}. ${s.suppliers[id].owned ? 'You own it, and its pay rounds.' : 'Independent. You can buy it when it strikes.'}</p>${facts}`);
