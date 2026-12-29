@@ -4,7 +4,7 @@ Run British Leyland from 1970 to 1979. Keep the unions, the Treasury and the cus
 
 ## Play
 
-Open `index.html` in a browser. There is nothing to install or build. The game saves itself in the browser after every decision.
+Play online at <https://ryanmark1867.github.io/british-leyland/>, or open `index.html` in a browser. There is nothing to install or build. The game saves itself in the browser after every decision.
 
 ## Develop
 
@@ -19,6 +19,8 @@ Open `index.html` in a browser. There is nothing to install or build. The game s
 | `tools/simulate.js` | Plays 300 games per strategy to check balance: `node tools/simulate.js` |
 
 To use a photograph in place of a car drawing, add `photo: 'img/name.jpg'` to that car in `js/data.js`.
+
+The online version is served by GitHub Pages from the root of `main`, so every push to `main` updates it.
 
 ## What is not from the brief
 
