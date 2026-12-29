@@ -24,7 +24,7 @@ To use a photograph in place of a car drawing, add `photo: 'img/name.jpg'` to th
 
 In `CONFIG`, numbers marked `SPEC` come from the design brief. The rest are draft assumptions:
 
-- Yearly sales for the 1970 cars are rough estimates (`hist` in `js/data.js`), not sourced figures.
+- Yearly sales for the 1970 cars come from published production figures where we found them. Ten cars have yearly figures, ten are spread from published totals, and the Minor is an estimate. See [docs/SALES-SOURCES.md](docs/SALES-SOURCES.md).
 - Each new car's sales forecast, uncertainty and development cost (`FORECASTS`). These are design values, not historical figures. The "As briefed" setting ignores them and uses the brief's flat numbers.
 - The £200 profit per car on "Hard times", the default setting. The brief says £500.
 - Which 1970 cars make money, and each new project's chance of making money.

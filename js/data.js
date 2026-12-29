@@ -1,6 +1,6 @@
 /* British Leyland — game data.
  * Classic script (no modules) so index.html works when opened straight from disk.
- * Figures marked EST are rough estimates, not sourced; see README. */
+ * Sources for the 1970s production figures are in docs/SALES-SOURCES.md. */
 (function (root) {
   'use strict';
 
@@ -106,33 +106,35 @@
     { id: 'dithering', name: 'Much Dithering', county: 'Somerset',       lon: -3.20, lat: 51.02, side: 'l' }
   ];
 
-  /* Cars on sale in January 1970. since = year introduced. hist = thousands a year from 1970, EST.
+  /* Cars on sale in January 1970. since = year introduced. hist = thousands built each year from 1970.
+   * grade: A = published yearly figures; B = published totals or anchor years, spread over the years by us;
+   * C = estimate, no usable figures found. Sources and working: docs/SALES-SOURCES.md.
    * After hist runs out sales fall 25% a year. `pays` = profitable (brief: Land Rover, Jaguar, MG and Triumph
    * are the stars; "almost everything else" is a dog). art = silhouette, paint = body colour. */
-  const M = (id, name, marque, cat, since, factory, pays, art, paint, hist) =>
-    ({ id, name, marque, cat, since, factory, pays, art, paint, hist });
+  const M = (id, name, marque, cat, since, factory, pays, art, paint, grade, hist) =>
+    ({ id, name, marque, cat, since, factory, pays, art, paint, grade, hist });
   const LEGACY = [
-    M('mini',     'Mini',               'austin',   'mass',   1959, 'longbridge', false, 'mini',     '#c23b22', [279,318,306,295,255,200,204,214,197,165]),
-    M('ado16',    '1100/1300',          'austin',   'mass',   1962, 'longbridge', false, 'small',    '#8fb3c9', [210,200,160,110,30]),
-    M('landcrab', '1800 "Landcrab"',    'austin',   'mass',   1964, 'longbridge', false, 'saloon',   '#d8cfae', [30,30,30,25,18,6]),
-    M('maxi',     'Maxi',               'austin',   'mass',   1969, 'cowley',     false, 'hatch',    '#b98a2f', [30,57,60,60,50,45,40,38,35,30]),
-    M('minor',    'Minor',              'morris',   'mass',   1948, 'cowley',     false, 'minor',    '#6c7f73', [40,15]),
-    M('oxford',   'Oxford',             'morris',   'mass',   1959, 'cowley',     false, 'fin',      '#4a6b8a', [25,10]),
-    M('mgb',      'MGB',                'mg',       'sports', 1962, 'abingdon',   true,  'roadster', '#a51c1c', [36,35,39,30,29,25,26,29,28,23]),
-    M('midget',   'Midget',             'mg',       'sports', 1961, 'abingdon',   true,  'roadster', '#e07b1a', [15,16,16,14,12,14,17,14,14,10]),
-    M('sprite',   'Sprite',             'healey',   'sports', 1958, 'abingdon',   true,  'roadster', '#2f6d46', [8,1]),
-    M('herald',   'Herald',             'triumph',  'sports', 1959, 'canley',     true,  'fin',      '#dcdccf', [25,6]),
-    M('spitfire', 'Spitfire',           'triumph',  'sports', 1962, 'canley',     true,  'roadster', '#e3b81c', [20,20,20,18,16,16,17,18,11,11]),
-    M('t2000',    '2000/2.5 PI',        'triumph',  'sports', 1963, 'canley',     true,  'saloon',   '#31536e', [30,30,30,28,20,16,14,6]),
-    M('tr6',      'TR6',                'triumph',  'sports', 1969, 'speke',      true,  'roadster', '#1f5f8b', [12,13,15,14,13,10,5]),
-    M('gt6',      'GT6',                'triumph',  'sports', 1966, 'speke',      true,  'coupe',    '#7b2d5b', [5,4,4,2]),
-    M('t1300',    '1300',               'triumph',  'sports', 1965, 'speke',      false, 'small',    '#9a7b4f', [15]),
-    M('xj6',      'XJ6',                'jaguar',   'luxury', 1968, 'browns',     true,  'lowsaloon','#2c4a38', [20,28,30,28,27,22,24,21,22,17]),
-    M('etype',    'E-Type',             'jaguar',   'luxury', 1961, 'browns',     true,  'etype',    '#9c1c22', [8,5,4,4,2]),
-    M('j420g',    '420G',               'jaguar',   'luxury', 1961, 'browns',     false, 'bigsaloon','#5b5f66', [1]),
-    M('landrover','Land Rover',         'landrover','luxury', 1948, 'solihull',   true,  'landrover','#4d6b4a', [50,51,53,48,45,53,51,45,47,50]),
-    M('p6',       'P6 2000/3500',       'rover',    'luxury', 1963, 'solihull',   true,  'saloon',   '#7a5230', [45,40,42,35,30,25,16,3]),
-    M('p5b',      'P5B 3.5 Litre',      'rover',    'luxury', 1958, 'solihull',   false, 'bigsaloon','#2b2d33', [4,3,2])
+    M('mini',     'Mini',               'austin',   'mass',   1959, 'longbridge', false, 'mini',     '#c23b22', 'A', [278.9,318.5,306.9,295.2,255.3,200.3,203.6,212.3,196.8,165.5]),
+    M('ado16',    '1100/1300',          'austin',   'mass',   1962, 'longbridge', false, 'small',    '#8fb3c9', 'A', [204.3,199.8,134.1,82.8,17.2,4.9]),
+    M('landcrab', '1800 "Landcrab"',    'austin',   'mass',   1964, 'longbridge', false, 'saloon',   '#d8cfae', 'A', [38,40.3,31.9,35.2,22.6,6.4]),
+    M('maxi',     'Maxi',               'austin',   'mass',   1969, 'cowley',     false, 'hatch',    '#b98a2f', 'A', [30.9,47.6,68.7,65.1,44.6,35.4,36.9,32.5,38.6,27.5]),
+    M('minor',    'Minor',              'morris',   'mass',   1948, 'cowley',     false, 'minor',    '#6c7f73', 'C', [40,15]),
+    M('oxford',   'Oxford',             'morris',   'mass',   1959, 'cowley',     false, 'fin',      '#4a6b8a', 'B', [22,7.3]),
+    M('mgb',      'MGB',                'mg',       'sports', 1962, 'abingdon',   true,  'roadster', '#a51c1c', 'A', [35.7,39,34.3,32,29.2,27.3,28.6,28.7,27.4,23.4]),
+    M('midget',   'Midget',             'mg',       'sports', 1961, 'abingdon',   true,  'roadster', '#e07b1a', 'A', [15.5,16.3,15.9,14.6,13.5,13.8,16.7,14.3,14.3,9.8]),
+    M('sprite',   'Sprite',             'healey',   'sports', 1958, 'abingdon',   true,  'roadster', '#2f6d46', 'A', [1.1,1.1]),
+    M('herald',   'Herald',             'triumph',  'sports', 1959, 'canley',     true,  'fin',      '#dcdccf', 'B', [22,9.2]),
+    M('spitfire', 'Spitfire',           'triumph',  'sports', 1962, 'canley',     true,  'roadster', '#e3b81c', 'B', [16.3,17.1,17.1,17.1,17.1,16.7,16.7,16.7,16.7,16.7]),
+    M('t2000',    '2000/2.5 PI',        'triumph',  'sports', 1963, 'canley',     true,  'saloon',   '#31536e', 'B', [27,30.5,27,28,25,23,20,8.5]),
+    M('tr6',      'TR6',                'triumph',  'sports', 1969, 'speke',      true,  'roadster', '#1f5f8b', 'B', [11.5,12.5,12.5,13.5,14.7,10.5,7.7]),
+    M('gt6',      'GT6',                'triumph',  'sports', 1966, 'speke',      true,  'coupe',    '#7b2d5b', 'B', [4.9,4,4,4]),
+    M('t1300',    '1300',               'triumph',  'sports', 1965, 'speke',      false, 'small',    '#9a7b4f', 'B', [23.7]),
+    M('xj6',      'XJ6',                'jaguar',   'luxury', 1968, 'browns',     true,  'lowsaloon','#2c4a38', 'A', [21.8,27.5,20.2,22.9,32.8,20.2,21.5,19.4,24.3,11.7]),
+    M('etype',    'E-Type',             'jaguar',   'luxury', 1961, 'browns',     true,  'etype',    '#9c1c22', 'A', [6.4,3.4,4.3,5.1,1.9]),
+    M('j420g',    '420G',               'jaguar',   'luxury', 1961, 'browns',     false, 'bigsaloon','#5b5f66', 'B', [0.8]),
+    M('landrover','Land Rover',         'landrover','luxury', 1948, 'solihull',   true,  'landrover','#4d6b4a', 'A', [47.5,56.7,52.4,49.7,45.2,52.7,48.5,41.5,46.2,42.9]),
+    M('p6',       'P6 2000/3500',       'rover',    'luxury', 1963, 'solihull',   true,  'saloon',   '#7a5230', 'B', [32,36.8,34.9,33,27,26,18,3]),
+    M('p5b',      'P5B 3.5 Litre',      'rover',    'luxury', 1958, 'solihull',   false, 'bigsaloon','#2b2d33', 'B', [3.6,3.6,3.6,1.8])
   ];
 
   /* New projects. odds = chance the finished car makes money (draft assumption; the player sees only a verdict).

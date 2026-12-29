@@ -23,6 +23,9 @@ test('all data references resolve', () => {
   D.PIPELINE.forEach(p => assert.ok(E.PROJECT[p.id] && E.SITE[p.site], p.id));
   assert.equal(D.NEWS.length, D.CONFIG.turns);
 });
+test('every 1970 car has a graded history that covers 1970', () => {
+  D.LEGACY.forEach(m => { assert.match(m.grade, /^[ABC]$/, m.id); assert.ok(m.hist.length >= 1 && m.hist.length <= 10 && m.hist.every(x => x > 0), m.id); });
+});
 test('development takes four turns and costs £500K plus 20% US and 10% Europe', () => {
   const s = E.newGame(2, Object.assign({ variedCars: false }, quiet));
   assert.equal(E.projectCost(s, 'ninex', false, false), 500e3); assert.equal(E.projectCost(s, 'ninex', true, true), 650e3);
@@ -34,10 +37,11 @@ test('development takes four turns and costs £500K plus 20% US and 10% Europe',
 test('sales split 70/15/15 and lost export sales are not reallocated', () => {
   const s = E.newGame(3, quiet), m = s.models.find(x => x.id === 'mgb'); s.politics = null;
   const full = E.salesFor(s, m, 1);
-  assert.equal(full.uk, Math.round(18000 * .7)); assert.equal(full.us, 2700);
+  const half = E.annualDemand(s, m) / 2;
+  assert.equal(full.uk, Math.round(half * .7)); assert.equal(full.us, Math.round(half * .15));
   const uk = E.salesFor(s, Object.assign({}, m, { us: false }), 1);
   assert.equal(uk.us, 0); assert.equal(uk.uk, full.uk);
-  s.politics = 'us'; assert.equal(E.salesFor(s, m, 1).us, 2160);
+  s.politics = 'us'; assert.equal(E.salesFor(s, m, 1).us, Math.round(half * .15 * .8));
 });
 test('new cars hold sales for three years then lose 25% a year', () => {
   const s = E.newGame(4), m = { id: 'marina', launched: 0 };
@@ -102,7 +106,7 @@ test('rivals take sales in their class and market for three years; new cars lose
   assert.ok(uk >= 0.09 && uk <= 0.15); assert.equal(E.rivalTake(s, mini, 'us'), 0);
   assert.ok(E.rivalTake(s, mgb, 'us') > 0); assert.equal(E.rivalTake(s, mgb, 'uk'), 0);
   assert.equal(E.rivalTake(s, { id: 'marina', launched: 1 }, 'uk'), uk / 2);
-  const x = E.salesFor(s, mini, 1); assert.ok(Math.abs(x.all + x.lost - 139500) <= 3);
+  const x = E.salesFor(s, mini, 1); assert.ok(Math.abs(x.all + x.lost - E.annualDemand(s, mini) / 2) <= 3);
   while (s.turn < 7) turn(s); assert.ok(!s.rivals.some(r => E.RIVAL[r.id].car === 'Cortina Mk III'));
 });
 test('managers: one change a turn, a payoff, CVs roughly true, truth known after a turn', () => {
