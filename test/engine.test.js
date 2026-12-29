@@ -5,7 +5,8 @@ const E = globalThis.BLEngine, D = globalThis.BLData;
 const settle = (s, union = 'accept', supplier = 'shut') =>
   E.pending(s).forEach(p => p.type === 'union' ? E.setUnion(s, p.id, union) : E.setSupplier(s, supplier));
 const turn = (s, u, x) => { settle(s, u, x); return E.endTurn(s); };
-const quiet = { strikeChance: 0, politicsChance: 0, recallChance: 0 };
+const plain = { rivals: false, managers: false };
+const quiet = { rivals: false, managers: false, strikeChance: 0, politicsChance: 0, recallChance: 0 };
 
 test('opens in 1H 1970 with £50m, £33 pay and no factory over three models', () => {
   const s = E.newGame(1);
@@ -66,7 +67,7 @@ test('a full factory needs a replacement; profitable cars cannot simply be axed'
   assert.equal(E.modelsAt(s, 'solihull').length, 3);
 });
 test('strike stops output, hardens the next demand, and a year out brings in the government', () => {
-  const s = E.newGame(6, { strikeChance: 1, politicsChance: 0, recallChance: 0 }); turn(s);
+  const s = E.newGame(6, Object.assign({ strikeChance: 1, politicsChance: 0, recallChance: 0 }, plain)); turn(s);
   let r = turn(s, 'refuse');
   assert.equal(r.units.all, 0); assert.equal(r.strikes.length, 7);
   const u = s.unions.longbridge; assert.ok(u.parts.hard); assert.equal(u.parts.bolshie, 0.25);
@@ -80,7 +81,7 @@ test('supplier: shutting costs output and hardens the union; buying costs £1m a
   assert.equal(r.money.supplier, -1e6); assert.ok(s.unions[id].demand > 0); assert.notEqual(s.supplierStrike.id, id);
 });
 test('recall costs £250K, takes 20% off sales for a year, and only follows a strike', () => {
-  const s = E.newGame(8, { strikeChance: 0, politicsChance: 0, recallChance: 1 });
+  const s = E.newGame(8, Object.assign({ strikeChance: 0, politicsChance: 0, recallChance: 1 }, plain));
   assert.equal(turn(s).recalls.length, 0); s.unions.abingdon.lastStrike = s.turn - 1;
   const r = turn(s); assert.deepEqual(r.recalls.sort(), ['mgb', 'midget', 'sprite']); assert.equal(r.money.recalls, -750e3);
   const m = s.models.find(x => x.id === 'mgb');
@@ -93,6 +94,37 @@ test('losing over £50m in a year triggers a bailout with its three conditions',
   assert.ok(r.bailout.amount > 50e6); assert.equal(r.bailout.axed.length, Math.ceil(r.bailout.axed.length + s.projects.length) - s.projects.length);
   assert.ok(E.restricted(s)); assert.throws(() => E.retire(s, 'mini')); assert.throws(() => E.setUnion(s, 'cowley', 'refuse'));
   turn(s); assert.ok(E.restricted(s)); turn(s); 
+});
+test('rivals take sales in their class and market for three years; new cars lose half as much', () => {
+  const s = E.newGame(12, Object.assign({}, quiet, { rivals: true })); turn(s); s.politics = null; // 2H 1970: Cortina, 240Z
+  const mini = s.models.find(m => m.id === 'mini'), mgb = s.models.find(m => m.id === 'mgb');
+  const uk = E.rivalTake(s, mini, 'uk');
+  assert.ok(uk >= 0.09 && uk <= 0.15); assert.equal(E.rivalTake(s, mini, 'us'), 0);
+  assert.ok(E.rivalTake(s, mgb, 'us') > 0); assert.equal(E.rivalTake(s, mgb, 'uk'), 0);
+  assert.equal(E.rivalTake(s, { id: 'marina', launched: 1 }, 'uk'), uk / 2);
+  const x = E.salesFor(s, mini, 1); assert.ok(Math.abs(x.all + x.lost - 139500) <= 3);
+  while (s.turn < 7) turn(s); assert.ok(!s.rivals.some(r => E.RIVAL[r.id].car === 'Cortina Mk III'));
+});
+test('managers: one change a turn, a payoff, CVs roughly true, truth known after a turn', () => {
+  for (let i = 0; i < 40; i++) {
+    const s = E.newGame(i, Object.assign({}, quiet, { managers: true, poachChance: 0 }));
+    s.applicants.forEach(a => ['unions', 'line'].forEach(k => assert.ok(Math.abs(a[k] - a.cv[k]) <= 1)));
+    const a = s.applicants[1]; E.changeManager(s, 'speke', 1);
+    assert.equal(s.managers.speke, a); assert.equal(s.applicants.length, 2); assert.deepEqual(E.seen(a), a.cv);
+    assert.throws(() => E.changeManager(s, 'cowley', 0));
+    const r = turn(s); assert.ok(r.money.managers <= -500e3); assert.deepEqual(r.revealed, ['speke']);
+    assert.deepEqual(E.seen(s.managers.speke), { unions: a.unions, line: a.line });
+    E.changeManager(s, 'cowley', null); assert.equal(s.managerMove.out, 'Gordon Splint');
+  }
+});
+test('manager skill moves strike risk and output', () => {
+  const s = E.newGame(13);
+  assert.equal(E.strikeChance(s, 'longbridge').toFixed(2), '0.66'); assert.equal(E.strikeChance(s, 'abingdon').toFixed(2), '0.42');
+  assert.equal(E.lineOutput(s, 'speke'), 0.88); assert.equal(E.lineOutput(s, 'browns'), 1.03);
+});
+test('the As briefed setting has no rivals or managers', () => {
+  const s = E.newGame(14, D.RULESETS.brief.set);
+  assert.ok(!s.managers && !s.rivals); assert.equal(E.strikeChance(s, 'speke'), 0.5); assert.equal(turn(s).money.managers, 0);
 });
 test('cash always reconciles, and games survive save/load', () => {
   const { play, BOTS } = require('../tools/simulate.js');

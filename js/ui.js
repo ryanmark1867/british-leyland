@@ -14,9 +14,15 @@
   const CAT = { mass: 'Mass market', sports: 'Sports', luxury: 'Luxury' };
   const placeName = (id) => (E.FACTORY[id] || E.SUPPLIER[id] || E.SITE[id]).name;
   const verdict = (o) => o >= .8 ? 'Looks like a winner' : o >= .65 ? 'Promising' : o >= .55 ? 'Could go either way' : 'Worrying';
-  const btn = (act, id, text, cls, extra) => `<button class="${cls || ''}" data-act="${act}" data-id="${id || ''}" ${extra || ''}>${text}</button>`;
+  const btn = (act, id, text, cls, extra) => `<button class="${cls || ''}" data-act="${act}" data-id="${id ?? ''}" ${extra || ''}>${text}</button>`;
   const range = (id) => { const f = E.forecast(s, id); return f.spread ? `${num(f.low)} to ${num(f.high)}` : num(f.mid); };
   const yearsOn = (m) => m.launched == null ? E.year(s.turn) - E.spec(m.id).since : Math.floor((s.turn - m.launched) / 2);
+  const MARKET = { uk: 'UK', us: 'US', eu: 'European' };
+  const pips = (n, sure) => `<span class="pips ${sure ? '' : 'cv'}" role="img" aria-label="${n} out of 5${sure ? '' : ', according to the CV'}">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
+  const skills = (m) => { const k = E.seen(m); return `<span class="sk">Unions ${pips(k.unions, m.known)}</span><span class="sk">Production ${pips(k.line, m.known)}</span>`; };
+  const remark = (m) => { const k = E.seen(m), u = k.unions, l = k.line;
+    return u + l >= 8 ? 'Almost suspiciously good.' : u + l <= 3 ? 'Got the job through the golf club.' : u >= 4 ? 'The shop stewards buy the drinks.' : l >= 4 ? 'Runs a tidy line. Best kept away from people.'
+      : u === 1 ? 'Once started a strike by saying good morning.' : l === 1 ? 'Has yet to locate the factory floor.' : 'Perfectly adequate, which counts as praise here.'; };
   const markets = (m) => 'UK' + (m.us ? ', US' : '') + (m.eu ? ', Europe' : '');
 
   function save() { try { localStorage.setItem(SAVE, JSON.stringify(s)); } catch (e) { /* private browsing: play on unsaved */ } }
@@ -74,6 +80,8 @@
     if (E.restricted(s)) h += `<div class="memo bad"><h2>Bailout terms until ${E.label(s.bailoutUntil)}</h2><p>You must accept every union demand and may not retire any car.</p></div>`;
     s.notices.forEach(n => {
       if (n.type === 'forced') h += `<div class="memo bad"><h2>Minister settles at ${placeName(n.site)}</h2><p>A year without work was enough for Whitehall. You are paying ${pct(n.rise)} more.</p></div>`;
+      if (n.type === 'rival') { const d = E.RIVAL[n.id], x = s.rivals.find(r => r.id === n.id); if (x) h += `<div class="memo bad"><h2>${d.maker} launches the ${d.car}</h2><p>It takes ${pct(x.take)} of your ${MARKET[d.market]} ${CAT[d.cat].toLowerCase()} sales until ${E.label(x.until)}. Cars you launched in the last 3 years lose half as much.</p></div>`; }
+      if (n.type === 'poached') h += `<div class="memo bad"><h2>${n.by} poaches ${n.name}</h2><p>The deputy, ${s.managers[n.site].name}, is now running ${placeName(n.site)}.</p><div class="row">${btn('manager', n.site, 'See the applicants')}</div></div>`;
       if (n.type === 'politics') h += `<div class="memo bad"><h2>Row with ${n.market === 'us' ? 'Washington' : 'Europe'}</h2><p>Your ${n.market === 'us' ? 'US' : 'European'} sales are down 20% for the year.</p></div>`;
     });
     if (s.supplierStrike) {
@@ -84,19 +92,34 @@
     const rounds = Object.keys(s.unions).filter(id => s.unions[id].demand != null);
     if (rounds.length) {
       const free = !E.restricted(s);
-      h += `<div class="memo ${rounds.every(id => s.unions[id].choice) ? 'done' : ''}"><h2>Pay demands</h2><p>Refuse and there is a ${s.cfg.strikeChance * 100}% chance they walk out for six months.</p>
+      h += `<div class="memo ${rounds.every(id => s.unions[id].choice) ? 'done' : ''}"><h2>Pay demands</h2><p>Refuse and they may walk out for six months.${s.managers ? ' A manager who is good with unions lowers the risk.' : ''}</p>
         <div class="row">${btn('all', 'accept', 'Accept all')}${free ? btn('all', 'refuse', 'Refuse all') : ''}</div>
         ${rounds.map(id => unionRow(id, free)).join('')}</div>`;
     } else if (s.turn === 0) h += `<div class="memo"><h2>Pay is £33 a week</h2><p>The unions have agreed to wait until 2H 1970. Enjoy it.</p></div>`;
     s.ready.forEach(r => { h += `<div class="memo"><h2>${E.spec(r.id).name} is ready</h2><p>Finance expects it to sell ${num(r.sales || s.cfg.newSales[E.spec(r.id).cat])} a year and ${r.pays ? 'make' : 'lose'} money. Choose a factory to build it.</p><div class="row">${btn('launch', r.id, 'Put into production')}</div></div>`; });
     const free = D.RESEARCH.filter(x => E.vacancies(s, x.id) > 0);
     if (free.length) h += `<div class="memo"><h2>Room for new projects</h2><p>Two years from first sketch to factory. Costs and prospects vary.</p><div class="row">${free.map(x => btn('pick', x.id, `${x.name}: ${E.vacancies(s, x.id)} free`)).join('')}</div></div>`;
+    if (s.managers) h += `<div class="memo"><h2>Factory managers</h2><p>${s.managerMove ? `${s.managerMove.in} replaces ${s.managerMove.out} at ${placeName(s.managerMove.factory)}. That is your one change this turn.` : 'The board allows one change a turn.'}</p>
+      ${D.FACTORIES.map(f => { const m = s.managers[f.id]; return `<div class="union"><div class="mgr"><div><b>${m.name}</b><span class="at">${f.name}</span></div>${btn('manager', f.id, s.managerMove ? 'View' : 'Replace', 'quiet', `aria-label="${s.managerMove ? 'View' : 'Replace'} ${m.name}, ${f.name}"`)}</div>${skills(m)}</div>`; }).join('')}</div>`;
+    if (s.rivals) {
+      const next = D.RIVALS.filter(r => r.turn > s.turn && r.turn <= s.turn + 2);
+      h += `<div class="memo"><h2>Rivals</h2>${s.rivals.length ? `<table class="riv">${s.rivals.map(x => { const d = E.RIVAL[x.id]; return `<tr><td><b>${d.maker} ${d.car}</b><br>${CAT[d.cat]}, ${MARKET[d.market]} sales</td><td class="neg">−${pct(x.take)}<br><span class="at">to ${E.label(x.until)}</span></td></tr>`; }).join('')}</table>` : '<p>Nobody has launched anything to worry you. Yet.</p>'}
+        ${next.length ? `<p><b>Spotted testing:</b> ${next.map(r => `${r.maker} ${r.car} (${E.label(r.turn)})`).join(', ')}</p>` : ''}</div>`;
+    }
     return h;
+  }
+  function managerDialog(id) {
+    const m = s.managers[id], f = E.FACTORY[id], can = !s.managerMove && !s.over;
+    open(`${head(`Who runs ${f.name}?`)}<div class="person"><h3>${m.name}</h3><p>${remark(m)}</p>${skills(m)}
+        ${m.known ? '' : '<p class="at">Too new to judge: this is what the CV says.</p>'}${can ? `<div class="row">${btn('hire', '', 'Sack and promote the deputy', 'danger', `data-f="${id}"`)}</div>` : ''}</div>
+      <p><b>Unions</b> lowers the chance of a strike when you refuse a demand. <b>Production</b> raises output and lowers the chance of a recall.</p>
+      ${s.over ? '' : s.managerMove ? '<p>The board allows one change a turn, and you have made it.</p>' : `<h3>Applicants this turn</h3><p>A CV can be one point out either way. You learn the truth after six months. Sacking costs ${money(s.cfg.managerPayoff)}.</p>
+      ${s.applicants.map((a, i) => `<div class="person"><h3>${a.name}</h3><p>${remark(a)}</p>${skills(a)}<div class="row">${btn('hire', i, `Hire ${a.name}`, 'primary', `data-f="${id}"`)}</div></div>`).join('')}`}`, 'wide');
   }
   function unionRow(id, free) {
     const u = s.unions[id], net = E.netDemand(u), more = E.siteCost(s, id);
     const perks = Object.values(u.benefits).filter(Boolean).length;
-    return `<div class="union ${u.choice || ''}"><div class="who"><b>${placeName(id)}</b><span>wants ${pct(net)} on £${num(u.pay)} a week${u.struck ? ', out on strike' : ''}</span><span>Site now costs ${money(more)} a turn</span></div>
+    return `<div class="union ${u.choice || ''}"><div class="who"><b>${placeName(id)}</b><span>wants ${pct(net)} on £${num(u.pay)} a week${u.struck ? ', out on strike' : ''}</span><span>Site now costs ${money(more)} a turn</span>${free ? `<span>Strike risk if refused: ${s.managers && s.managers[id] && !s.managers[id].known ? 'about ' : ''}${Math.round(E.strikeChance(s, id, true) * 100)}%</span>` : ''}</div>
       <div class="row">${btn('pay', id, 'Accept', u.choice === 'accept' ? 'sel' : '')}${free ? btn('refuse', id, 'Refuse', u.choice === 'refuse' ? 'sel' : '') : ''}${btn('perks', id, perks ? `Perks (${perks})` : 'Perks', 'quiet')}</div></div>`;
   }
 
@@ -119,17 +142,18 @@
     const facts = u ? `<dl><dt>Pay</dt><dd>£${num(u.pay)} a week</dd><dt>Running cost</dt><dd>${money(E.siteCost(s, id))} a turn</dd><dt>Perks</dt><dd>${Object.keys(u.benefits).filter(k => u.benefits[k]).map(k => D.BENEFITS[k].name).join(', ') || 'None'}</dd></dl>` : '';
     if (E.FACTORY[id]) {
       const f = E.FACTORY[id], sup = D.SUPPLIERS.filter(x => x.feeds === id).map(x => `${x.name} (${x.part})`).join(', ');
-      return open(`${head(`${f.name}, ${f.town}`)}${facts}<p>Depends on ${sup}.</p><div class="grid">${E.modelsAt(s, id).map(modelCard).join('')}</div>`, 'wide');
+      return open(`${head(`${f.name}, ${f.town}`)}${facts}<p>Depends on ${sup}.</p>${s.managers ? `<div class="person"><h3>${s.managers[id].name}, manager</h3>${skills(s.managers[id])}<div class="row">${btn('manager', id, s.over || s.managerMove ? 'View' : 'Replace')}</div></div>` : ''}<div class="grid">${E.modelsAt(s, id).map(modelCard).join('')}</div>`, 'wide');
     }
     const x = E.SUPPLIER[id];
     open(`${head(x.name)}<p>Makes ${x.part === 'electrical' ? 'electrics' : x.part} for ${E.FACTORY[x.feeds].name}. ${s.suppliers[id].owned ? 'You own it, and its pay rounds.' : 'Independent. You can buy it when it strikes.'}</p>${facts}`);
   }
   function modelDialog(id) {
     const m = s.models.find(x => x.id === id); if (!m) return;
+    const hit = ['uk', 'us', 'eu'].filter(k => (k === 'uk' || m[k]) && E.rivalTake(s, m, k) > 0).map(k => `${pct(E.rivalTake(s, m, k))} of ${MARKET[k]} sales`).join(', ');
     const c = E.spec(id), why = s.over ? 'The decade is over.' : E.canRetire(s, m), per = m.pays ? s.cfg.profitPerCar : -s.cfg.lossPerCar;
     open(`${head(c.name)}<div class="hero">${A.car(c)}</div><p>${A.badge(c.marque)} ${CAT[c.cat]}, built at ${E.FACTORY[m.factory].name}</p>
       <dl><dt>In production</dt><dd>${yearsOn(m)} years</dd><dt>Sold since 1970</dt><dd>${num(m.total)}</dd><dt>Sold last turn</dt><dd>${num(m.last)}</dd>
-      <dt>This turn at full output</dt><dd>${num(E.salesFor(s, m, 1).all)}</dd><dt>Each car</dt><dd class="${m.pays ? 'pos' : 'neg'}">${m.pays ? 'makes' : 'loses'} ${money(Math.abs(per))}</dd><dt>Sold in</dt><dd>${markets(m)}</dd></dl>
+      <dt>This turn at full output</dt><dd>${num(E.salesFor(s, m, 1).all)}</dd><dt>Each car</dt><dd class="${m.pays ? 'pos' : 'neg'}">${m.pays ? 'makes' : 'loses'} ${money(Math.abs(per))}</dd><dt>Sold in</dt><dd>${markets(m)}</dd>${s.rivals ? `<dt>Rivals take</dt><dd>${hit || 'Nothing'}</dd>` : ''}</dl>
       <div class="row">${why ? `<p class="why">${why}</p>` : btn('retire', id, `Retire the ${c.name}`, 'danger')}</div>`);
   }
   function projectDialog(id) {
@@ -158,17 +182,20 @@
     if (r.strikes.length) it.push(['bad', `Out on strike: ${list(r.strikes)}`, 'No cars left the gates. Next time they will want more.']);
     if (r.shut) it.push(['bad', `${placeName(r.shut.factory)} shut for want of parts`, `${placeName(r.shut.supplier)} stayed out. The ${placeName(r.shut.factory)} union has taken note.`]);
     if (r.recalls.length) it.push(['bad', `Recalled: ${r.recalls.map(name).join(', ')}`, 'Sales down 20% for the next year.']);
+    if (r.managerMove) it.push(['', `${r.managerMove.in} takes over at ${placeName(r.managerMove.factory)}`, `${r.managerMove.out} leaves to spend more time with the roses.`]);
+    (r.revealed || []).forEach(id => { const m = s.managers[id]; if (!m || !m.known) return; const d = m.unions + m.line - m.cv.unions - m.cv.line;
+      it.push([d < 0 ? 'bad' : d > 0 ? 'good' : '', `${m.name} ${d < 0 ? 'is not the manager the CV promised' : d > 0 ? 'is better than the CV let on' : 'is about as good as the CV said'}`, `At ${placeName(id)}: unions ${m.unions} out of 5, production ${m.line} out of 5.`]); });
     if (r.bought) it.push(['', `You now own ${placeName(r.bought)}`, 'Its union looks forward to meeting you.']);
     if (r.finished.length) it.push(['good', `Ready to build: ${r.finished.map(name).join(', ')}`, 'Find each one a factory.']);
     if (r.refusedOk.length) it.push(['good', `Refused and got away with it: ${list(r.refusedOk)}`, 'Pay stays where it was.']);
     if (r.settled.length) it.push(['', `Settled: ${list(r.settled.map(x => x.site))}`, `Rises from ${pct(Math.min(...r.settled.map(x => x.rise)))} to ${pct(Math.max(...r.settled.map(x => x.rise)))}.`]);
     if (r.threeDay) it.push(['bad', 'The three-day week cost you 13% of output', 'Candles are extra.']);
     const best = r.sales.slice().sort((a, b) => b.cash - a.cash), M = r.money;
-    const lines = [['Profitable cars', M.profits], ['Money-losing cars', M.losses], ['Factories and suppliers', M.sites], ['Development', M.development], ['Recalls', M.recalls], ['Suppliers bought', M.supplier], ['Bailout', M.bailout]].filter(x => x[1]);
+    const lines = [['Profitable cars', M.profits], ['Money-losing cars', M.losses], ['Factories and suppliers', M.sites], ['Development', M.development], ['Recalls', M.recalls], ['Suppliers bought', M.supplier], ['Managers', M.managers], ['Bailout', M.bailout]].filter(x => x[1]);
     open(`<div class="paper"><p class="mast">The Longbridge Echo</p><p class="dl">${r.label}</p><h2>${r.headline}</h2>
       <div class="cols"><div>${it.map(i => `<article class="${i[0]}"><h3>${i[1]}</h3><p>${i[2]}</p></article>`).join('') || '<p>A quiet six months. Nobody can remember the last one.</p>'}</div>
       <div><table><caption>The accounts</caption>${lines.map(l => `<tr><td>${l[0]}</td><td>${signed(l[1])}</td></tr>`).join('')}<tr class="tot"><td>In the bank</td><td>${money(r.endCash)}</td></tr></table>
-      <table><caption>${num(r.units.all)} cars sold</caption><tr><td>UK and Ireland</td><td>${num(r.units.uk)}</td></tr><tr><td>US</td><td>${num(r.units.us)}</td></tr><tr><td>Europe</td><td>${num(r.units.eu)}</td></tr></table>
+      <table><caption>${num(r.units.all)} cars sold</caption><tr><td>UK and Ireland</td><td>${num(r.units.uk)}</td></tr><tr><td>US</td><td>${num(r.units.us)}</td></tr><tr><td>Europe</td><td>${num(r.units.eu)}</td></tr>${r.units.lost ? `<tr class="neg"><td>Lost to rivals</td><td>${num(r.units.lost)}</td></tr>` : ''}</table>
       ${best.length ? `<p class="small">Best earner: ${name(best[0].id)}, ${signed(best[0].cash)}. Worst: ${name(best[best.length - 1].id)}, ${signed(best[best.length - 1].cash)}.</p>` : ''}</div></div>
       <div class="row">${btn(s.over ? 'ending' : 'close', '', s.over ? 'See the verdict' : `On to ${E.label(s.turn)}`, 'primary')}</div></div>`, 'wide news');
   }
@@ -202,6 +229,8 @@
     start(id, el) { E.startProject(s, id, el.dataset.site, { us: $(`#us-${id}`).checked, eu: $(`#eu-${id}`).checked }); close(); render(); toast(`Work begins on the ${E.spec(id).name}.`); },
     cancel(id) { E.cancelProject(s, id); close(); render(); toast(`${E.spec(id).name} cancelled.`); },
     place(id, el) { E.launch(s, id, el.dataset.f, el.dataset.old || null); close(); render(); toast(`${E.spec(id).name} goes into production at ${placeName(el.dataset.f)}.`); },
+    manager: (id) => managerDialog(id),
+    hire(i, el) { E.changeManager(s, el.dataset.f, i === '' ? null : +i); close(); render(); toast(`${s.managerMove.in} takes over at ${placeName(el.dataset.f)}.`); },
     retire(id) { E.retire(s, id); close(); render(); toast(`The ${E.spec(id).name} is no more.`); },
     end() { if (E.pending(s).length) { toast('Deal with the supplier strike and every pay demand first.'); return; } const r = E.endTurn(s); render(); $('.tray').scrollTop = 0; reportDialog(r); }
   };

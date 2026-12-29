@@ -4,7 +4,7 @@
   const D = root.BLData;
   const by = (list) => Object.fromEntries(list.map(x => [x.id, x]));
   const FACTORY = by(D.FACTORIES), SUPPLIER = by(D.SUPPLIERS), SITE = by(D.RESEARCH);
-  const PROJECT = by(D.PROJECTS), LEGACY = by(D.LEGACY);
+  const PROJECT = by(D.PROJECTS), LEGACY = by(D.LEGACY), RIVAL = by(D.RIVALS);
 
   // --- helpers -----------------------------------------------------------
   function rand(s) { // mulberry32, seed kept in state so saved games replay identically
@@ -44,6 +44,12 @@
     D.LEGACY.forEach(m => s.models.push({ id: m.id, factory: m.factory, launched: null, pays: m.pays,
       us: true, eu: true, total: 0, last: 0, recallUntil: 0 }));
     D.PIPELINE.forEach(p => s.projects.push(Object.assign({}, p)));
+    if (cfg.rivals) s.rivals = [];
+    if (cfg.managers) {
+      s.managers = {}; s.applicants = []; s.managerMove = null; s.managerBill = 0;
+      D.FACTORIES.forEach(f => { const [name, unions, line] = D.FIRST_MANAGERS[f.id];
+        s.managers[f.id] = { name, unions, line, cv: { unions, line }, known: true }; });
+    }
     openTurn(s);
     return s;
   }
@@ -56,6 +62,26 @@
       s.politics = rand(s) < s.cfg.politicsChance ? pick(s, ['us', 'eu']) : null;
       if (s.politics) s.notices.push({ type: 'politics', market: s.politics });
     }
+    if (s.rivals) {
+      s.rivals = s.rivals.filter(r => s.turn < r.until);
+      D.RIVALS.filter(r => r.turn === s.turn).forEach(r => {
+        s.rivals.push({ id: r.id, take: r.take * (0.75 + rand(s) / 2), until: s.turn + 2 * s.cfg.rivalYears });
+        s.notices.push({ type: 'rival', id: r.id });
+      });
+    }
+    if (s.managers) {
+      s.managerMove = null;
+      if (half(s.turn) === 1 && s.turn > 0 && rand(s) < s.cfg.poachChance) {
+        const good = D.FACTORIES.map(f => f.id).filter(id => s.managers[id].unions + s.managers[id].line >= 7);
+        if (good.length) {
+          const id = pick(s, good), gone = s.managers[id].name;
+          s.managers[id] = deputy(s);
+          s.notices.push({ type: 'poached', site: id, name: gone, by: pick(s, ['Ford', 'Vauxhall', 'Datsun', 'Volkswagen']) });
+        }
+      }
+      s.applicants = [];
+      for (let i = 0; i < 3; i++) s.applicants.push(newManager(s, [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5]));
+    }
     // The first pay round comes in 2H 1970: the brief fixes pay at £33 for 1H 1970.
     if (s.turn > 0) {
       const sites = D.FACTORIES.map(f => f.id).concat(ownedSuppliers(s).map(x => x.id));
@@ -63,6 +89,44 @@
     }
     const unowned = D.SUPPLIERS.filter(x => !s.suppliers[x.id].owned);
     s.supplierStrike = unowned.length ? { id: pick(s, unowned).id, choice: null } : null;
+  }
+
+  // --- managers ------------------------------------------------------------
+  function newManager(s, odds) {
+    const used = new Set([...Object.values(s.managers), ...s.applicants].map(m => m.name));
+    const unions = pick(s, odds), line = pick(s, odds);
+    const puff = (n) => Math.max(1, Math.min(5, n + pick(s, [-1, 0, 0, 1]))); // a CV is only roughly true
+    return { name: pick(s, D.MANAGER_NAMES.filter(n => !used.has(n))), unions, line, cv: { unions: puff(unions), line: puff(line) }, known: false };
+  }
+  const deputy = (s) => newManager(s, [1, 2, 2, 3]);
+  function changeManager(s, factory, applicant) { // applicant = index, or null to promote the deputy
+    if (!s.managers || !FACTORY[factory]) fail('No such post.');
+    if (s.managerMove) fail('The board allows one change of manager a turn.');
+    const old = s.managers[factory].name;
+    const next = applicant == null ? deputy(s) : s.applicants[applicant] || fail('No such applicant.');
+    s.applicants = s.applicants.filter(a => a !== next);
+    s.managers[factory] = next; s.managerBill = s.cfg.managerPayoff;
+    s.managerMove = { factory, out: old, in: next.name };
+  }
+  const seen = (m) => m.known ? { unions: m.unions, line: m.line } : m.cv; // what the player may know
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  function strikeChance(s, id, visible) {
+    const m = s.managers && s.managers[id];
+    return m ? clamp(s.cfg.strikeChance - s.cfg.managerStrike * ((visible ? seen(m) : m).unions - 3)) : s.cfg.strikeChance;
+  }
+  function recallChance(s, id) {
+    const m = s.managers && s.managers[id];
+    return m ? clamp(s.cfg.recallChance - s.cfg.managerRecall * (m.line - 3)) : s.cfg.recallChance;
+  }
+  const lineOutput = (s, id) => s.managers ? s.cfg.managerOutput[s.managers[id].line] : 1;
+
+  // --- rivals ----------------------------------------------------------------
+  function rivalTake(s, m, market) { // share of this car's sales in this market that rivals remove
+    if (!s.rivals || !s.rivals.length) return 0;
+    const cat = spec(m.id).cat;
+    const all = s.rivals.reduce((a, r) => { const d = RIVAL[r.id]; return a + (d.cat === cat && d.market === market ? r.take : 0); }, 0);
+    const modern = m.launched != null && s.turn - m.launched < 2 * s.cfg.ageLimit;
+    return Math.min(s.cfg.rivalCap, all) * (modern ? s.cfg.rivalModernShield : 1);
   }
 
   function openPayRound(s, id) {
@@ -178,11 +242,12 @@
   }
   function salesFor(s, m, output) {
     const c = s.cfg, base = annualDemand(s, m) / 2 * output * (s.turn < m.recallUntil ? 1 - c.recallSalesHit : 1);
-    const mk = (k) => s.politics === k ? 1 - c.politicsHit : 1;
-    const uk = Math.round(base * c.split.uk);
+    const mk = (k) => (s.politics === k ? 1 - c.politicsHit : 1) * (1 - rivalTake(s, m, k));
+    const uk = Math.round(base * c.split.uk * mk('uk'));
     const us = m.us ? Math.round(base * c.split.us * mk('us')) : 0;
     const eu = m.eu ? Math.round(base * c.split.eu * mk('eu')) : 0;
-    return { uk, us, eu, all: uk + us + eu };
+    const lost = ['uk', 'us', 'eu'].reduce((a, k) => a + (k === 'uk' || m[k] ? base * c.split[k] * (s.politics === k ? 1 - c.politicsHit : 1) * rivalTake(s, m, k) : 0), 0);
+    return { uk, us, eu, all: uk + us + eu, lost: Math.round(lost) };
   }
   function siteCost(s, id) {
     const u = s.unions[id], base = FACTORY[id] ? s.cfg.factoryCostPerTurn : s.cfg.ownedSupplierCost;
@@ -198,8 +263,8 @@
     const c = s.cfg;
     const r = { turn: s.turn, label: label(s.turn), headline: D.NEWS[s.turn], startCash: s.cash,
       strikes: [], settled: [], refusedOk: [], shut: null, bought: null, recalls: [], finished: [], sales: [], money: {},
-      units: { uk: 0, us: 0, eu: 0, all: 0 }, politics: s.politics, threeDay: s.turn === 8 };
-    const money = { profits: 0, losses: 0, sites: 0, development: 0, recalls: 0, supplier: 0, bailout: 0 };
+      units: { uk: 0, us: 0, eu: 0, all: 0, lost: 0 }, politics: s.politics, threeDay: s.turn === 8 };
+    const money = { profits: 0, losses: 0, sites: 0, development: 0, recalls: 0, supplier: 0, managers: 0, bailout: 0 };
     const closed = {}; // factory id -> reason
 
     // 1. Pay rounds, at factories and at suppliers you own
@@ -211,7 +276,7 @@
       if (u.choice === 'accept') {
         applyRise(s, u, net); u.struck = 0; u.carried = 0; u.demand = null;
         r.settled.push({ site: id, rise: net, pay: u.pay });
-      } else if (rand(s) < c.strikeChance) {
+      } else if (rand(s) < strikeChance(s, id)) {
         u.struck += 1; u.carried = u.parts.inflation; u.lastStrike = s.turn;
         r.strikes.push(id);
         if (FACTORY[id]) closed[id] = 'strike'; else closed[SUPPLIER[id].feeds] = closed[SUPPLIER[id].feeds] || 'supplier';
@@ -237,6 +302,7 @@
     s.models.forEach(m => {
       const u = s.unions[m.factory];
       let output = closed[m.factory] ? 0 : 1;
+      output *= lineOutput(s, m.factory);
       if (u.benefits.tea) output *= 1 - D.BENEFITS.tea.output;
       if (r.threeDay) output *= c.threeDayWeekOutput;
       const sold = salesFor(s, m, output);
@@ -248,12 +314,18 @@
     });
     // 4. Recalls: cars from factories with a strike in the last year
     s.models.forEach(m => {
-      if (s.turn - s.unions[m.factory].lastStrike < 2 && s.turn + 1 >= m.recallUntil && rand(s) < c.recallChance) {
+      if (s.turn - s.unions[m.factory].lastStrike < 2 && s.turn + 1 >= m.recallUntil && rand(s) < recallChance(s, m.factory)) {
         m.recallUntil = s.turn + 3; money.recalls -= c.recallCost; r.recalls.push(m.id);
       }
     });
     // 5. Running costs
     for (const id in s.unions) if (id !== r.bought) money.sites -= siteCost(s, id);
+    if (s.managers) {
+      for (const id in s.managers) { const m = s.managers[id]; money.managers -= c.managerSalary * (m.cv.unions + m.cv.line); }
+      money.managers -= s.managerBill; s.managerBill = 0; r.managerMove = s.managerMove;
+      r.revealed = D.FACTORIES.map(f => f.id).filter(id => !s.managers[id].known);
+      r.revealed.forEach(id => { s.managers[id].known = true; }); // six months in post tells you the truth
+    }
     // 6. Research
     s.projects.forEach(p => { money.development -= projectCost(s, p.id, p.us, p.eu); p.turnsLeft -= 1; delete p.isNew; });
     s.projects.filter(p => p.turnsLeft <= 0).forEach(p => {
@@ -304,6 +376,6 @@
   }
 
   root.BLEngine = { newGame, endTurn, startProject, cancelProject, launch, retire, canRetire, setUnion, toggleBenefit,
-    setSupplier, pending, availableProjects, projectCost, forecast, vacancies, modelsAt, annualDemand, salesFor, siteCost,
+    setSupplier, pending, availableProjects, projectCost, forecast, changeManager, seen, strikeChance, lineOutput, rivalTake, RIVAL, vacancies, modelsAt, annualDemand, salesFor, siteCost,
     netDemand, government, inflation, label, year, half, spec, restricted, verdict, FACTORY, SUPPLIER, SITE, PROJECT };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

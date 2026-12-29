@@ -36,6 +36,10 @@ In `CONFIG`, numbers marked `SPEC` come from the design brief. The rest are draf
 - The five tests at the end of the game.
 - Austin 3 Litre, Triumph Vitesse, Daimlers and badge-engineered variants are left out to fit three models per factory. Some Triumphs are placed at Speke for the same reason.
 - Map positions around the Midlands are spread out so that sites can be clicked. Motorway routes and opening dates are approximate.
-- Headlines, including those about rivals, are for colour and change nothing.
+- Rival launches (`RIVALS`): the cars are real, but launch turns are approximate and the shares they take are design values. The 1970 cars' sales estimates already reflect real competition to some degree, so those cars are hit a little twice.
+- Factory managers: the people are invented, and so are the rules for their skills, pay, sacking and poaching.
+- Headlines are for colour and change nothing.
+
+"As briefed" has no rivals or managers, because the brief gives no figures for them.
 
 British Leyland and the marque names belong to their respective owners. This is an unofficial fan project.

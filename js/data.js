@@ -34,6 +34,17 @@
     politicsHit: 0.20,          // SPEC
     // --- Not in the brief: draft assumptions ---
     variedCars: true,           // new cars use their own FORECASTS; false = the brief's flat figures
+    rivals: true,               // rival launches take sales
+    rivalYears: 3,              // how long a rival launch hurts
+    rivalModernShield: 0.5,     // your cars launched in the last 3 years lose only this share of the hit
+    rivalCap: 0.5,              // most that rivals can take from one car in one market
+    managers: true,             // each factory has a manager with two skills, 1 to 5; 3 = the brief's own odds
+    managerStrike: 0.08,        // strike chance per point of union skill away from 3
+    managerRecall: 0.06,        // recall chance per point of line skill away from 3
+    managerOutput: [0, 0.88, 0.94, 1, 1.03, 1.06], // output by line skill
+    managerSalary: 5e3,         // per skill point on the CV, per turn
+    managerPayoff: 500e3,       // cost of sacking one
+    poachChance: 0.25,          // per year, that a rival hires away one of your good managers
     sitesCapacity: 2,           // projects per stately home
     ownedSupplierCost: 100e3,   // running cost per turn of a supplier you own, scales with pay
     threeDayWeekOutput: 0.87,   // 1H 1974: two months of six at 3/5 output
@@ -41,8 +52,8 @@
   };
 
   const RULESETS = {
-    hard:  { name: 'Hard times', blurb: 'Each profitable car makes £200. New cars differ in sales, cost and risk. The Treasury circles.', set: { profitPerCar: 200 } },
-    brief: { name: 'As briefed', blurb: 'The brief’s own figures. Each profitable car makes £500, and new cars in a class all sell and cost the same.', set: { variedCars: false } }
+    hard:  { name: 'Hard times', blurb: 'Each profitable car makes £200. New cars differ, rivals take sales, and your factory managers may be idiots.', set: { profitPerCar: 200 } },
+    brief: { name: 'As briefed', blurb: 'The brief’s own figures. Each profitable car makes £500, new cars in a class are all alike, and there are no rivals or managers.', set: { variedCars: false, rivals: false, managers: false } }
   };
 
   // UK retail price inflation, annual %.
@@ -174,6 +185,39 @@
     xj41:      [10,  0.35, 750]
   };
 
+  /* Rival launches. turn = when it goes on sale (approximate real dates). take = share of your sales it
+   * removes in one class and market; the actual figure varies by a quarter either way. Shares are draft values. */
+  const R = (turn, maker, car, cat, market, take) => ({ id: `r${turn}${car.replace(/\W/g, '')}`, turn, maker, car, cat, market, take });
+  const RIVALS = [
+    R(1,  'Ford',     'Cortina Mk III', 'mass',   'uk', 0.12),
+    R(1,  'Datsun',   '240Z',           'sports', 'us', 0.25),
+    R(3,  'Fiat',     '127',            'mass',   'eu', 0.20),
+    R(4,  'Ford',     'Granada',        'luxury', 'uk', 0.10),
+    R(4,  'Renault',  '5',              'mass',   'eu', 0.20),
+    R(6,  'Honda',    'Civic',          'mass',   'us', 0.25),
+    R(7,  'Datsun',   'Sunny',          'mass',   'uk', 0.08),
+    R(8,  'Ford',     'Capri II',       'sports', 'uk', 0.12),
+    R(9,  'Volkswagen','Golf',          'mass',   'eu', 0.25),
+    R(10, 'Vauxhall', 'Chevette',       'mass',   'uk', 0.08),
+    R(11, 'BMW',      '3 Series',       'luxury', 'eu', 0.25),
+    R(12, 'Porsche',  '924',            'sports', 'us', 0.25),
+    R(13, 'Ford',     'Fiesta',         'mass',   'uk', 0.12),
+    R(14, 'Ford',     'Granada Mk II',  'luxury', 'uk', 0.10),
+    R(15, 'Opel',     'Manta',          'sports', 'eu', 0.20),
+    R(17, 'Mazda',    'RX-7',           'sports', 'us', 0.25),
+    R(18, 'Datsun',   'Cherry',         'mass',   'uk', 0.10)
+  ];
+
+  // Factory managers. All invented. The opening seven are [name, union skill, line skill].
+  const FIRST_MANAGERS = {
+    longbridge: ['Clive Pobjoy', 1, 2], cowley: ['Gordon Splint', 2, 1], abingdon: ['Enid Marchbanks', 4, 3],
+    canley: ['Rex Thrupp', 2, 3], speke: ['Barry Dodds', 1, 1], browns: ['Hugo Fennimore-Gore', 2, 4], solihull: ['Arthur Clegg', 3, 3]
+  };
+  const MANAGER_NAMES = ['Nigel Ormerod', 'Maureen Tickle', 'Basil Crump', 'Desmond Prewitt', 'Sheila Hargreave', 'Ron Battersby', 'Giles Wetherby-Hume',
+    'Ken Ollerenshaw', 'Doreen Sproat', 'Trevor Blunt', 'Percy Lushington', 'Stan Micklethwaite', 'Audrey Penhaligon', 'Colin Grubb', 'Humphrey Tolliver',
+    'Derek Spode', 'Pauline Ramsbottom', 'Roy Cheeseman', 'Lionel Farthing', 'Winifred Oakes', 'Norman Twelvetrees', 'Cyril Bagshaw', 'Jean Hollis', 'Malcolm Pratt',
+    'Eric Dunmow', 'Beryl Stoat', 'Vernon Quill', 'Hamish McCorkle', 'Gwyn Prosser', 'Monty Addlestone'];
+
   // Not in the brief: three cars already in the works, matching what BL really had coming in 1970-71.
   const PIPELINE = [
     { id: 'rangerover', site: 'chessers',  turnsLeft: 1, us: false, eu: true },
@@ -205,5 +249,5 @@
     'Mrs Thatcher asks what, exactly, British Leyland is for'
   ];
 
-  root.BLData = { CONFIG, RULESETS, INFLATION, BENEFITS, MARQUES, FACTORIES, SUPPLIERS, RESEARCH, LEGACY, PROJECTS, FORECASTS, PIPELINE, NEWS };
+  root.BLData = { CONFIG, RULESETS, INFLATION, BENEFITS, MARQUES, FACTORIES, SUPPLIERS, RESEARCH, LEGACY, PROJECTS, FORECASTS, RIVALS, FIRST_MANAGERS, MANAGER_NAMES, PIPELINE, NEWS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

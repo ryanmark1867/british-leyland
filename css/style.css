@@ -66,6 +66,11 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 400px}
 .who span{display:block;font-size:13px;color:var(--mute)}
 .union .row{margin-top:5px}.union button{padding:4px 10px;font-size:14px}
 
+.mgr{display:flex;justify-content:space-between;align-items:flex-start}.at{font-size:13px;color:var(--mute)}.mgr .at{margin-left:6px}
+.sk{display:inline-flex;align-items:center;gap:6px;font-size:13px;margin-right:16px}
+.pips{display:inline-flex;gap:3px}.pips i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--blue)}.pips i.on{background:var(--blue)}.pips.cv i{border-style:dashed}.pips.cv i.on{background:#8fa3d0}
+.riv{font-size:14px;margin:8px 0}.riv td{vertical-align:top}
+.person{border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:10px 0}.person p{margin:3px 0}
 dialog{border:0;border-radius:6px;padding:20px 22px;width:min(520px,94vw);max-height:92vh;color:var(--ink);overflow:auto}
 dialog.wide{width:min(900px,96vw)}
 dialog::backdrop{background:#0d1733b0}
