@@ -70,4 +70,8 @@ In `CONFIG`, numbers marked `SPEC` come from the design brief. The rest are draf
 
 "As briefed" has no rivals or managers, because the brief gives no figures for them. It uses the in-tray too, and is much the easier setting.
 
-British Leyland and the marque names belong to their respective owners. This is an unofficial fan project.
+## Licence
+
+Released under the [MIT License](LICENSE). You can use, change and share the code, including commercially, as long as you keep the copyright and licence notice. It comes with no warranty.
+
+The licence does not cover the British Leyland name, the plughole logo or the marque names, which belong to their respective owners. This is an unofficial fan project.
