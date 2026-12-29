@@ -1,4 +1,4 @@
-<img src="img/plughole.svg" alt="British Leyland plughole logo" width="140">
+<a href="https://ryanmark1867.github.io/british-leyland/"><img src="media/gameplay.gif" alt="Gameplay: the chairman refuses every pay demand and The Sun reports a strike" width="800"></a>
 
 # British Leyland Boss
 
@@ -7,6 +7,12 @@ Run British Leyland from 1970 to 1979. Keep the unions, the Treasury and the cus
 ## Play
 
 Play online at <https://ryanmark1867.github.io/british-leyland/>, or open `index.html` in a browser. There is nothing to install or build. The game saves itself in the browser after every decision.
+
+## Watch the demo
+
+<a href="https://ryanmark1867.github.io/british-leyland/media/demo.mp4"><img src="media/demo-thumbnail.jpg" alt="Play the narrated demo video, 1 minute 23 seconds" width="640"></a>
+
+A narrated tour, 1 minute 23 seconds. Click the picture to play it in your browser.
 
 ## Develop
 
