@@ -78,7 +78,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:350px minmax(0,1fr) 
 .pips{display:inline-flex;gap:3px}.pips i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--blue)}.pips i.on{background:var(--blue)}.pips.cv i{border-style:dashed}.pips.cv i.on{background:#8fa3d0}
 .riv{font-size:14px;margin:8px 0}.riv td{vertical-align:top}
 .person{border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:10px 0}.person p{margin:3px 0}
-dialog{border:0;border-radius:6px;padding:20px 22px;width:min(520px,94vw);max-height:92vh;color:var(--ink);overflow:auto}
+dialog{border:0;border-radius:6px;padding:20px 22px;width:min(520px,94vw);max-height:92vh;max-height:92dvh;color:var(--ink);overflow:auto}
 dialog.wide{width:min(900px,96vw)}
 dialog::backdrop{background:#0d1733b0}
 dialog p,dialog dl{margin:8px 0}
@@ -93,7 +93,9 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px}dt{color:var(--mute)
 .pick p{margin:3px 0;font-size:14px}.pick dl{margin:6px 0;font-size:14px;gap:1px 12px}
 .fac{border-top:1px solid var(--line);padding:9px 0}.fac small{display:block;font-weight:400;font-size:12px}
 fieldset{border:1px solid var(--line);border-radius:4px;margin:12px 0}legend{font-weight:700}
-.intro h1{font-size:44px;letter-spacing:-.04em;line-height:1;margin:10px 0}.lead{font-size:18px}.intro ul{margin:6px 0;padding-left:20px}
+.intro .ttl{display:flex;align-items:center;gap:14px}.intro .ttl .plug{width:64px;height:64px;flex:none}.intro h1{font-size:clamp(28px,8vw,42px);letter-spacing:-.04em;line-height:1;margin:0}
+/* start and resume stay in view however short the window is; the text scrolls behind them */
+.startbar{position:sticky;bottom:-20px;z-index:1;margin:12px -22px -20px;padding:12px 22px 14px;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 12px #0d17331a}.startbar button{flex:1 1 auto;padding:12px 8px;font-size:clamp(15px,4.2vw,17px);white-space:nowrap}dialog:has(.startbar){scroll-padding-bottom:90px}.lead{font-size:18px}.intro ul{margin:6px 0;padding-left:20px}
 table{width:100%;border-collapse:collapse;margin-bottom:12px;font-variant-numeric:tabular-nums}
 caption{text-align:left;font-weight:700;padding-bottom:4px}td{padding:4px 6px 4px 0;border-top:1px solid var(--line)}td:last-child{text-align:right;padding-right:0}
 .tot td{font-weight:700;border-top:2px solid var(--ink)}

@@ -209,11 +209,11 @@
   }
   function intro() {
     const saved = load(), w = D.CONFIG.win;
-    open(`<div class="intro">${A.plughole('big')}<h1>British Leyland</h1><p class="lead">It is January 1970 and you are the new chairman. Congratulations, and sorry.</p>
+    open(`<div class="intro"><div class="ttl">${A.plughole('big')}<h1>British Leyland</h1></div><p class="lead">It is January 1970 and you are the new chairman. Congratulations, and sorry.</p>
       <p>You have £50 million, seven factories, 21 cars and a great many shop stewards. Decide what to build, what to kill and whom to pay. In twenty turns Mrs Thatcher arrives with an axe. Pass ${w.passes} of these 5 tests and she puts it away:</p>
       <ul><li>£${w.cash / 1e6}m in the bank</li><li>${w.models} profitable cars in production</li><li>${w.modern} of them launched in the last 3 years</li><li>${w.pipeline} new designs on the way</li><li>No more than ${w.bailouts} government bailout</li></ul>
       <fieldset><legend>Difficulty</legend>${Object.keys(D.RULESETS).map(k => `<label class="perk"><input type="radio" name="rules" data-act="rules" data-id="${k}" ${k === rules ? 'checked' : ''}><span><b>${D.RULESETS[k].name}</b><br>${D.RULESETS[k].blurb}</span></label>`).join('')}</fieldset>
-      <div class="row">${saved && !saved.over ? btn('resume', '', `Resume ${E.label(saved.turn)}`, 'primary') : ''}${btn('new', '', 'Start in 1970', saved && !saved.over ? '' : 'primary')}</div></div>`);
+      <div class="row startbar">${saved && !saved.over ? btn('resume', '', `Resume ${E.label(saved.turn)}`, 'primary') : ''}${btn('new', '', 'Start in 1970', saved && !saved.over ? '' : 'primary')}</div></div>`);
   }
 
   // --- actions ---
