@@ -1,4 +1,4 @@
-<a href="https://ryanmark1867.github.io/british-leyland/"><img src="media/gameplay.gif" alt="British Leyland Boss: the title screen, then the chairman refuses every pay demand and The Sun reports a strike" width="800"></a>
+<a href="https://ryanmark1867.github.io/british-leyland/"><img src="media/british-leyland-boss-gameplay-with-title.gif" alt="British Leyland Boss: the title screen, then the chairman refuses every pay demand and The Sun reports a strike" width="800"></a>
 
 # British Leyland Boss
 
