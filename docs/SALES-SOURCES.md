@@ -34,7 +34,7 @@ The game needs yearly sales for the 21 cars on sale in January 1970. Published f
 ## Grade A
 
 - **Mini, 1100/1300, 1800, Maxi, MGB, Midget, Sprite**: [AROnline production figures](https://www.aronline.co.uk/history/bmc-leyland-production-figures/). They cover every badge version, and include kits for assembly abroad for the Mini, 1100/1300, 1800 and Maxi. The MGB column includes the MGC. Only the Mini is published by calendar year. The rest run October to September up to 1974/75, then one 15-month period to December 1976. We converted them assuming even output within each period: 1970 is three quarters of 1969/70 plus one quarter of 1970/71, and so on; 1975 takes a fifth of the 15-month figure and 1976 the other four fifths.
-- **XJ6**: [Jaguar World Monthly chart, posted by the Jaguar Clubs of North America](https://jcna.com/comment/15724). Covers the whole XJ saloon range. The Series 1 total matches a [breakdown that includes the XJ12 and Daimlers](https://en.wikipedia.org/wiki/Jaguar_XJ).
+- **XJ6**: [Jaguar World Monthly chart, posted by the Jaguar Clubs of North America](https://jcna.com/comment/15724). Covers the whole XJ saloon range. Its Series 1 total (98,527) is within 300 of a [Wikipedia breakdown that includes the XJ12 and Daimlers](https://en.wikipedia.org/wiki/Jaguar_XJ) (98,227). Its Series 2 total (127,961) is well above Wikipedia's figures (91,227 in the text, 77,501 in its yearly table). Daimlers may explain the gap, but we could not confirm that.
 - **E-Type**: [jaguar-e-type.org](https://jaguar-e-type.org/production), worked out there from Jaguar Heritage Trust car numbers. It counts numbers issued, which can slightly exceed cars built.
 - **Land Rover**: [a hobbyist compilation](https://carsnewsblog2017.blogspot.com/2017/05/land-rover-production-by-model-1970-2014.html) that says only that its data comes from "various" sources. The weakest of the A figures.
 
@@ -42,8 +42,8 @@ The game needs yearly sales for the 21 cars on sale in January 1970. Published f
 
 - **Rover P6**: AROnline gives [36,781 in 1971, the peak, and a 5% fall in 1972](https://www.aronline.co.uk/history/the-rover-triumph-story/1972-together-at-last/). [322,302 were built in all](https://en.wikipedia.org/wiki/Rover_P6). Other years are our split.
 - **Triumph 2000/2.5 PI**: the same AROnline page gives a peak of 32,074 in 1969 and an 11.43% fall from 1971 to 1972. The split fits the [Mk 2 totals](https://en.wikipedia.org/wiki/Triumph_2000), which add up to 194,978.
-- **TR6**: [14,690 in 1974, the peak](https://www.aronline.co.uk/history/the-rover-triumph-story/1978_/), and [91,850 in all](https://en.wikipedia.org/wiki/Triumph_TR6). Other years are our split.
-- **Spitfire**: average rates from the [Mk 3, Mk IV and 1500 totals](https://en.wikipedia.org/wiki/Triumph_Spitfire).
+- **TR6**: [14,690 in 1974, the peak](https://www.aronline.co.uk/history/the-rover-triumph-story/1978_/), and [91,850 in all](https://en.wikipedia.org/wiki/Triumph_TR6), though some sources say 94,619. Other years are our split.
+- **Spitfire**: average rates from the [Mk 3, Mk IV and 1500 totals](https://en.wikipedia.org/wiki/Triumph_Spitfire). The 1500 total is 95,829 there and [91,137 elsewhere](https://triumphstag.org/history/triumph-cars-compared).
 - **GT6**: average rates from the [Mk 2 and Mk 3 totals](https://en.wikipedia.org/wiki/Triumph_GT6).
 - **Herald**: average rate of the [13/60, 82,650 built](https://triumphstag.org/history/triumph-cars-compared) from 1967 to May 1971. Leaves out the last 1200s, built until 1970.
 - **Triumph 1300**: average rates from the [1300 and 1300TC totals](https://en.wikipedia.org/wiki/Triumph_1300), for the eight months to August 1970.
@@ -55,6 +55,6 @@ The game needs yearly sales for the 21 cars on sale in January 1970. Published f
 
 - **Morris Minor**: total and end dates are known, but we found no yearly figures. The [Morris Minor Owners Club NI](https://mmoc-ni.co.uk/morris-minor-history/) gives end dates for each version and notes that the last records, for the vans, were destroyed.
 
-## Better sources, if you can reach them
+## Where better figures might be
 
-The British Motor Industry Heritage Trust archive, and the Society of Motor Manufacturers and Traders yearbook *The Motor Industry of Great Britain*, which ministers cited in Parliament as the place to look.
+We have not checked either of these: the British Motor Industry Heritage Trust archive, and the Society of Motor Manufacturers and Traders yearbook *The Motor Industry of Great Britain*.
