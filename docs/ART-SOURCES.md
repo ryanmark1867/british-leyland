@@ -28,7 +28,7 @@ These 39 cars, every one that was really built, were compared side by side with 
 | LM10 Maestro | [1984 Austin Maestro 1.3 HLE in Cashmere, front right.jpg](https://commons.wikimedia.org/wiki/File:1984_Austin_Maestro_1.3_HLE_in_Cashmere,_front_right.jpg) |
 | GT6 | [Triumph - Flickr - mick - Lumix(2).jpg](https://commons.wikimedia.org/wiki/File:Triumph_-_Flickr_-_mick_-_Lumix%282%29.jpg) |
 | Spitfire | [1963 Triumph Spitfire - fvl (12913101975).jpg](https://commons.wikimedia.org/wiki/File:1963_Triumph_Spitfire_-_fvl_%2812913101975%29.jpg), and a side-on photograph supplied for the purpose, not included here |
-| XJ6 | [1971-1973 Jaguar XJ6 2.8, front left (Hamburg).jpg](https://commons.wikimedia.org/wiki/File:1971-1973_Jaguar_XJ6_2.8,_front_left_%28Hamburg%29.jpg) |
+| XJ6 | [1971-1973 Jaguar XJ6 2.8, front left (Hamburg).jpg](https://commons.wikimedia.org/wiki/File:1971-1973_Jaguar_XJ6_2.8,_front_left_%28Hamburg%29.jpg), and a side-on photograph supplied for the purpose, not included here |
 | 420G | [1966 Jaguar Mark X 4.2, right rear.jpg](https://commons.wikimedia.org/wiki/File:1966_Jaguar_Mark_X_4.2,_right_rear.jpg) |
 | Mini | [Mini cross section.jpg](https://commons.wikimedia.org/wiki/File:Mini_cross_section.jpg), [1970 Mini by Keld Gydum.jpg](https://commons.wikimedia.org/wiki/File:1970_Mini_by_Keld_Gydum.jpg) |
 | 1100/1300 | [Austin 1100 registered June 1971 1098cc.jpg](https://commons.wikimedia.org/wiki/File:Austin_1100_registered_June_1971_1098cc.jpg), [1970 Morris 1100 Mk 2.jpg](https://commons.wikimedia.org/wiki/File:1970_Morris_1100_Mk_2.jpg) |
