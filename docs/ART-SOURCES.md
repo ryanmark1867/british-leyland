@@ -16,7 +16,7 @@ These 39 cars, every one that was really built, were compared side by side with 
 | TR7 | [1975 Triumph TR7 3.5 Side.jpg](https://commons.wikimedia.org/wiki/File:1975_Triumph_TR7_3.5_Side.jpg) |
 | SD1 | [Rover SD1 Seitenansicht Spanien.jpg](https://commons.wikimedia.org/wiki/File:Rover_SD1_Seitenansicht_Spanien.jpg) |
 | LM11 Montego | [Rover Montego 1.6LX 1990.jpg](https://commons.wikimedia.org/wiki/File:Rover_Montego_1.6LX_1990.jpg) |
-| E-Type | [Jaguar E-Type Series 1 4.2 Litre 1967.jpg](https://commons.wikimedia.org/wiki/File:Jaguar_E-Type_Series_1_4.2_Litre_1967.jpg) |
+| E-Type | [Jaguar E-Type Series 1 4.2 Litre 1967.jpg](https://commons.wikimedia.org/wiki/File:Jaguar_E-Type_Series_1_4.2_Litre_1967.jpg), and a side-on photograph supplied for the purpose, not included here |
 | Minor | [Morris Minor 1000 in New Square first registered February 1963 948cc and an icon.jpg](https://commons.wikimedia.org/wiki/File:Morris_Minor_1000_in_New_Square_first_registered_February_1963_948cc_and_an_icon.jpg) |
 | P6 2000/3500 | [1972 Rover P6 2000 SC Automatic.jpg](https://commons.wikimedia.org/wiki/File:1972_Rover_P6_2000_SC_Automatic.jpg) |
 | XJ40 | [1990 Jaguar Sovereign (XJ40) (4731065575).jpg](https://commons.wikimedia.org/wiki/File:1990_Jaguar_Sovereign_%28XJ40%29_%284731065575%29.jpg) |
