@@ -18,7 +18,8 @@ Play online at <https://ryanmark1867.github.io/british-leyland/>, or open `index
 | `js/art.js` | Plughole, marque badges and the code that inks the drawings. |
 | `js/map.js` | The Underground-style map, with zoom and drag. Motorways appear as they open. |
 | `js/ui.js`, `css/style.css` | The interface. |
-| `test/` | Rules tests: `node --test` |
+| `js/feedback.js` | The feedback button and form. Posts to a small relay that files GitHub issues: see [tools/feedback-relay](tools/feedback-relay/README.md). |
+| `test/` | Rules and feedback tests: `node --test` |
 | `tools/simulate.js` | Plays 300 games per strategy to check balance: `node tools/simulate.js` |
 
 To use a photograph in place of a car drawing, add `photo: 'img/name.jpg'` to that car in `js/data.js`.
