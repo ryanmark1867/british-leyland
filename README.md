@@ -1,6 +1,6 @@
 <img src="img/plughole.svg" alt="British Leyland plughole logo" width="140">
 
-# British Leyland: The Chairman's Game
+# British Leyland Boss
 
 Run British Leyland from 1970 to 1979. Keep the unions, the Treasury and the customers just happy enough that there is a company left when Mrs Thatcher arrives.
 
