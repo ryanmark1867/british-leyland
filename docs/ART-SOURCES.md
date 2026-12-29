@@ -26,7 +26,7 @@ These 39 cars, every one that was really built, were compared side by side with 
 | Marina (coupé) | [1972 Morris Marina 1.8 TC Coupe (31781614662).jpg](https://commons.wikimedia.org/wiki/File:1972_Morris_Marina_1.8_TC_Coupe_%2831781614662%29.jpg), and a photograph supplied for the purpose, not included here |
 | 2000/2.5 PI | [KUU2P Triumph 2000TC.jpg](https://commons.wikimedia.org/wiki/File:KUU2P_Triumph_2000TC.jpg) |
 | LM10 Maestro | [1984 Austin Maestro 1.3 HLE in Cashmere, front right.jpg](https://commons.wikimedia.org/wiki/File:1984_Austin_Maestro_1.3_HLE_in_Cashmere,_front_right.jpg) |
-| GT6 | [Triumph - Flickr - mick - Lumix(2).jpg](https://commons.wikimedia.org/wiki/File:Triumph_-_Flickr_-_mick_-_Lumix%282%29.jpg) |
+| GT6 | [Triumph - Flickr - mick - Lumix(2).jpg](https://commons.wikimedia.org/wiki/File:Triumph_-_Flickr_-_mick_-_Lumix%282%29.jpg), and a side-on photograph supplied for the purpose, not included here |
 | Spitfire | [1963 Triumph Spitfire - fvl (12913101975).jpg](https://commons.wikimedia.org/wiki/File:1963_Triumph_Spitfire_-_fvl_%2812913101975%29.jpg), and a side-on photograph supplied for the purpose, not included here |
 | XJ6 | [1971-1973 Jaguar XJ6 2.8, front left (Hamburg).jpg](https://commons.wikimedia.org/wiki/File:1971-1973_Jaguar_XJ6_2.8,_front_left_%28Hamburg%29.jpg), and a side-on photograph supplied for the purpose, not included here |
 | 420G | [1966 Jaguar Mark X 4.2, right rear.jpg](https://commons.wikimedia.org/wiki/File:1966_Jaguar_Mark_X_4.2,_right_rear.jpg) |
