@@ -1,0 +1,39 @@
+# British Leyland: The Chairman's Game
+
+Run British Leyland from 1970 to 1979. Keep the unions, the Treasury and the customers just happy enough that there is a company left when Mrs Thatcher arrives.
+
+## Play
+
+Open `index.html` in a browser. There is nothing to install or build. The game saves itself in the browser after every decision.
+
+## Develop
+
+| File | What it holds |
+|---|---|
+| `js/data.js` | Every number, car, factory, supplier, project and headline. Tune the game here. |
+| `js/engine.js` | The rules. No interface code, so it runs in Node as well. |
+| `js/art.js` | Plughole, marque badges and car drawings. |
+| `js/map.js` | The map, railways and motorways. |
+| `js/ui.js`, `css/style.css` | The interface. |
+| `test/` | Rules tests: `node --test` |
+| `tools/simulate.js` | Plays 300 games per strategy to check balance: `node tools/simulate.js` |
+
+To use a photograph in place of a car drawing, add `photo: 'img/name.jpg'` to that car in `js/data.js`.
+
+## What is not from the brief
+
+In `CONFIG`, numbers marked `SPEC` come from the design brief. The rest are draft assumptions:
+
+- Yearly sales for the 1970 cars are rough estimates (`hist` in `js/data.js`), not sourced figures.
+- Which 1970 cars make money, and each new project's chance of making money.
+- What each union perk costs and saves.
+- Which supplier can stop which factory. The pairings are partly invented.
+- Two projects per research site, three cars already in development in January 1970, and the running cost of suppliers you own.
+- The three-day week costs 13% of output in 1H 1974.
+- A bailout also happens if cash is below zero at year end.
+- The five tests at the end of the game.
+- Austin 3 Litre, Triumph Vitesse, Daimlers and badge-engineered variants are left out to fit three models per factory. Some Triumphs are placed at Speke for the same reason.
+- Map positions around the Midlands are spread out so that sites can be clicked. Motorway routes and opening dates are approximate.
+- Headlines, including those about rivals, are for colour and change nothing.
+
+British Leyland and the marque names belong to their respective owners. This is an unofficial fan project.

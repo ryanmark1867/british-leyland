@@ -1,0 +1,192 @@
+/* British Leyland — game data.
+ * Classic script (no modules) so index.html works when opened straight from disk.
+ * Figures marked EST are rough estimates, not sourced; see README. */
+(function (root) {
+  'use strict';
+
+  // Everything a designer might want to tune lives here. SPEC = taken from the brief.
+  const CONFIG = {
+    startCash: 50e6,            // SPEC
+    turns: 20,                  // SPEC: 1H 1970 .. 2H 1979
+    slotsPerFactory: 3,         // SPEC
+    devTurns: 4,                // SPEC: 2 years
+    devCostPerTurn: 500e3,      // SPEC
+    usAdaptation: 0.20,         // SPEC
+    euAdaptation: 0.10,         // SPEC
+    factoryCostPerTurn: 500e3,  // SPEC, scales with pay
+    startPay: 33,               // SPEC
+    profitPerCar: 500,          // SPEC
+    lossPerCar: 100,            // SPEC
+    recallCost: 250e3,          // SPEC
+    recallChance: 0.20,         // SPEC (rolled per model per turn)
+    recallSalesHit: 0.20,       // SPEC
+    strikeChance: 0.50,         // SPEC
+    bolshieMin: 0.05,           // SPEC
+    bolshieMax: 0.25,           // SPEC
+    bolshieMode: 'points',      // 'points': inflation + 5..25 points. 'multiplier': inflation x 1.05..1.25
+    supplierPrice: 1e6,         // SPEC
+    newSales: { mass: 100e3, sports: 50e3, luxury: 20e3 }, // SPEC, per year
+    split: { uk: 0.70, us: 0.15, eu: 0.15 },               // SPEC
+    ageLimit: 3,                // SPEC
+    ageDecay: 0.25,             // SPEC
+    bailoutLoss: 50e6,          // SPEC
+    politicsChance: 0.20,       // SPEC, per year
+    politicsHit: 0.20,          // SPEC
+    // --- Not in the brief: draft assumptions ---
+    sitesCapacity: 2,           // projects per stately home
+    ownedSupplierCost: 100e3,   // running cost per turn of a supplier you own, scales with pay
+    threeDayWeekOutput: 0.87,   // 1H 1974: two months of six at 3/5 output
+    win: { cash: 50e6, models: 8, modern: 3, pipeline: 2, bailouts: 1, passes: 4 }
+  };
+
+  const RULESETS = {
+    brief: { name: 'As briefed', blurb: 'Every number exactly as written in the brief. Generous: each profitable car makes £500.', set: {} },
+    hard:  { name: 'Hard times', blurb: 'One change: each profitable car makes £200. Mistakes hurt and the Treasury circles.', set: { profitPerCar: 200 } }
+  };
+
+  // UK retail price inflation, annual %.
+  const INFLATION = { 1970: 6.4, 1971: 9.4, 1972: 7.1, 1973: 9.2, 1974: 16.0, 1975: 24.2, 1976: 16.5, 1977: 15.8, 1978: 8.3, 1979: 13.4 };
+
+  // Not in the brief: what each perk costs and how far it lowers the demand.
+  const BENEFITS = {
+    tea:     { name: 'Extra tea breaks',            cut: 0.03, cost: 0,     output: 0.03, blurb: '3 points off demands, 3% off output' },
+    butlins: { name: 'Weekly trips to Butlins',     cut: 0.05, cost: 100e3, output: 0,    blurb: '5 points off demands, £100K a turn' },
+    beer:    { name: 'Beer and sandwiches',         cut: 0.03, cost: 50e3,  output: 0,    blurb: '3 points off demands, £50K a turn' }
+  };
+
+  const MARQUES = {
+    austin:   { name: 'Austin',     color: '#7a1f2b' },
+    morris:   { name: 'Morris',     color: '#1c4f8f' },
+    mg:       { name: 'MG',         color: '#8a1a1a' },
+    healey:   { name: 'Austin-Healey', color: '#7a1f2b' },
+    triumph:  { name: 'Triumph',    color: '#1f5f8b' },
+    jaguar:   { name: 'Jaguar',     color: '#23402f' },
+    rover:    { name: 'Rover',      color: '#5a4412' },
+    landrover:{ name: 'Land Rover', color: '#1f5a36' },
+    leyland:  { name: 'Leyland',    color: '#1c3f8b' }
+  };
+
+  const FACTORIES = [
+    { id: 'longbridge', name: 'Longbridge', town: 'Birmingham', lon: -2.22, lat: 52.30, side: 'l' },
+    { id: 'cowley',     name: 'Cowley',     town: 'Oxford',     lon: -1.12, lat: 51.86, side: 'r' },
+    { id: 'abingdon',   name: 'Abingdon',   town: 'Abingdon',   lon: -1.62, lat: 51.60, side: 'l' },
+    { id: 'canley',     name: 'Canley',     town: 'Coventry',   lon: -1.30, lat: 52.28, side: 'r' },
+    { id: 'speke',      name: 'Speke',      town: 'Liverpool',  lon: -2.86, lat: 53.35, side: 'l' },
+    { id: 'browns',     name: 'Browns Lane',town: 'Coventry',   lon: -1.18, lat: 52.62, side: 'r' },
+    { id: 'solihull',   name: 'Solihull',   town: 'Solihull',   lon: -1.76, lat: 52.55, side: 't' }
+  ];
+
+  // Each supplier can stop one factory. Component types are from the brief; the pairings are a draft assumption.
+  const SUPPLIERS = [
+    { id: 'dunlop',   name: 'Dunlop',      part: 'tyres',      feeds: 'longbridge', lon: -2.52, lat: 52.62, side: 'l' },
+    { id: 'avon',     name: 'Avon',        part: 'tyres',      feeds: 'cowley',     lon: -2.14, lat: 51.32, side: 'b' },
+    { id: 'lucas',    name: 'Lucas',       part: 'electrical', feeds: 'canley',     lon: -2.02, lat: 52.86, side: 't' },
+    { id: 'unipart',  name: 'Unipart',     part: 'electrical', feeds: 'cowley',     lon: -1.02, lat: 51.45, side: 'b' },
+    { id: 'borg',     name: 'Borg-Warner', part: 'gearboxes',  feeds: 'browns',     lon: -0.23, lat: 51.98, side: 't' },
+    { id: 'laycock',  name: 'Laycock',     part: 'gearboxes',  feeds: 'speke',      lon: -1.47, lat: 53.38, side: 'r' },
+    { id: 'girling',  name: 'Girling',     part: 'brakes',     feeds: 'solihull',   lon: -3.02, lat: 51.68, side: 'l' },
+    { id: 'lockheed', name: 'Lockheed',    part: 'brakes',     feeds: 'abingdon',   lon: -1.78, lat: 52.03, side: 'r' }
+  ];
+
+  const RESEARCH = [
+    { id: 'chessers',  name: 'Chessers',      county: 'Buckinghamshire', lon: -0.62, lat: 51.70, side: 'r' },
+    { id: 'linkage',   name: 'Linkage Abbey', county: 'Norfolk',         lon: 0.62,  lat: 52.55, side: 'b' },
+    { id: 'dithering', name: 'Much Dithering', county: 'Somerset',       lon: -3.20, lat: 51.02, side: 'l' }
+  ];
+
+  /* Cars on sale in January 1970. since = year introduced. hist = thousands a year from 1970, EST.
+   * After hist runs out sales fall 25% a year. `pays` = profitable (brief: Land Rover, Jaguar, MG and Triumph
+   * are the stars; "almost everything else" is a dog). art = silhouette, paint = body colour. */
+  const M = (id, name, marque, cat, since, factory, pays, art, paint, hist) =>
+    ({ id, name, marque, cat, since, factory, pays, art, paint, hist });
+  const LEGACY = [
+    M('mini',     'Mini',               'austin',   'mass',   1959, 'longbridge', false, 'mini',     '#c23b22', [279,318,306,295,255,200,204,214,197,165]),
+    M('ado16',    '1100/1300',          'austin',   'mass',   1962, 'longbridge', false, 'small',    '#8fb3c9', [210,200,160,110,30]),
+    M('landcrab', '1800 "Landcrab"',    'austin',   'mass',   1964, 'longbridge', false, 'saloon',   '#d8cfae', [30,30,30,25,18,6]),
+    M('maxi',     'Maxi',               'austin',   'mass',   1969, 'cowley',     false, 'hatch',    '#b98a2f', [30,57,60,60,50,45,40,38,35,30]),
+    M('minor',    'Minor',              'morris',   'mass',   1948, 'cowley',     false, 'minor',    '#6c7f73', [40,15]),
+    M('oxford',   'Oxford',             'morris',   'mass',   1959, 'cowley',     false, 'fin',      '#4a6b8a', [25,10]),
+    M('mgb',      'MGB',                'mg',       'sports', 1962, 'abingdon',   true,  'roadster', '#a51c1c', [36,35,39,30,29,25,26,29,28,23]),
+    M('midget',   'Midget',             'mg',       'sports', 1961, 'abingdon',   true,  'roadster', '#e07b1a', [15,16,16,14,12,14,17,14,14,10]),
+    M('sprite',   'Sprite',             'healey',   'sports', 1958, 'abingdon',   true,  'roadster', '#2f6d46', [8,1]),
+    M('herald',   'Herald',             'triumph',  'sports', 1959, 'canley',     true,  'fin',      '#dcdccf', [25,6]),
+    M('spitfire', 'Spitfire',           'triumph',  'sports', 1962, 'canley',     true,  'roadster', '#e3b81c', [20,20,20,18,16,16,17,18,11,11]),
+    M('t2000',    '2000/2.5 PI',        'triumph',  'sports', 1963, 'canley',     true,  'saloon',   '#31536e', [30,30,30,28,20,16,14,6]),
+    M('tr6',      'TR6',                'triumph',  'sports', 1969, 'speke',      true,  'roadster', '#1f5f8b', [12,13,15,14,13,10,5]),
+    M('gt6',      'GT6',                'triumph',  'sports', 1966, 'speke',      true,  'coupe',    '#7b2d5b', [5,4,4,2]),
+    M('t1300',    '1300',               'triumph',  'sports', 1965, 'speke',      false, 'small',    '#9a7b4f', [15]),
+    M('xj6',      'XJ6',                'jaguar',   'luxury', 1968, 'browns',     true,  'lowsaloon','#2c4a38', [20,28,30,28,27,22,24,21,22,17]),
+    M('etype',    'E-Type',             'jaguar',   'luxury', 1961, 'browns',     true,  'etype',    '#9c1c22', [8,5,4,4,2]),
+    M('j420g',    '420G',               'jaguar',   'luxury', 1961, 'browns',     false, 'bigsaloon','#5b5f66', [1]),
+    M('landrover','Land Rover',         'landrover','luxury', 1948, 'solihull',   true,  'landrover','#4d6b4a', [50,51,53,48,45,53,51,45,47,50]),
+    M('p6',       'P6 2000/3500',       'rover',    'luxury', 1963, 'solihull',   true,  'saloon',   '#7a5230', [45,40,42,35,30,25,16,3]),
+    M('p5b',      'P5B 3.5 Litre',      'rover',    'luxury', 1958, 'solihull',   false, 'bigsaloon','#2b2d33', [4,3,2])
+  ];
+
+  /* New projects. odds = chance the finished car makes money (draft assumption; the player sees only a verdict).
+   * from = first turn index it can be started. real = reached production in the real world. */
+  const P = (id, name, marque, cat, odds, from, real, art, paint, note) =>
+    ({ id, name, marque, cat, odds, from, real, art, paint, note });
+  const PROJECTS = [
+    P('marina',    'Marina',          'morris',   'mass',   0.65, 0, true,  'saloon',   '#d98324', 'A Cortina fighter built out of old Minor parts. Quick and cheap.'),
+    P('stag',      'Stag',            'triumph',  'sports', 0.60, 0, true,  'roadster', '#6b2f23', 'A V8 grand tourer. Best not to ask about the cooling.'),
+    P('rangerover','Range Rover',     'landrover','luxury', 0.95, 0, true,  'rangerover','#c7a24a','Hose-out interior, V8 engine, goes anywhere. Looks like a winner.'),
+    P('allegro',   'Allegro',         'austin',   'mass',   0.40, 0, true,  'allegro',  '#8a9a3b', 'The stylist drew a sleek one. Then the heater arrived. Square steering wheel.'),
+    P('ninex',     '9X',              'austin',   'mass',   0.75, 0, false, 'mini',     '#3f7f8c', 'Issigonis wants to replace the Mini with something smaller, roomier and lighter.'),
+    P('dolomite',  'Dolomite Sprint', 'triumph',  'sports', 0.75, 0, true,  'saloon',   '#e0a81c', 'Sixteen valves in a sensible suit. BMW ought to worry.'),
+    P('ado21',     'ADO21',           'mg',       'sports', 0.65, 0, false, 'wedge',    '#1f7a5c', 'A mid-engined MG wedge to succeed the MGB.'),
+    P('p6bs',      'P6BS',            'rover',    'luxury', 0.60, 0, false, 'wedge',    '#8c8f94', 'A mid-engined V8 Rover. Jaguar would rather you did not.'),
+    P('p8',        'P8',              'rover',    'luxury', 0.60, 0, false, 'bigsaloon','#3d4f6b', 'A big V8 saloon aimed at Mercedes. Also, awkwardly, at Jaguar.'),
+    P('series3',   'Land Rover Series III','landrover','luxury',0.95,0,true,'landrover','#8b8f5a', 'The same Land Rover with a plastic grille. Farmers will cope.'),
+    P('mgbv8',     'MGB GT V8',       'mg',       'sports', 0.70, 1, true,  'coupe',    '#c0561f', 'The Rover V8 dropped into an MGB GT. It fits. Mostly.'),
+    P('p76',       'P76',             'leyland',  'mass',   0.55, 2, true,  'bigsaloon','#b5651d', 'From the Australians: a big saloon with a boot that swallows a 44-gallon drum.'),
+    P('xjs',       'XJ-S',            'jaguar',   'luxury', 0.75, 3, true,  'coupe',    '#3d5a45', 'Following the E-Type is a thankless job. Flying buttresses will not help.'),
+    P('princess',  'Princess',       'leyland',  'mass',   0.55, 3, true,  'wedgesaloon','#a89b3c','A proper wedge, and it rides beautifully. Should have been a hatchback.'),
+    P('tr7',       'TR7',             'triumph',  'sports', 0.55, 3, true,  'wedge',    '#d9b22b', 'The shape of things to come, says the advert.'),
+    P('sd1',       'SD1',             'rover',    'luxury', 0.80, 4, true,  'fastback', '#b03a2e', 'Ferrari Daytona looks at Solihull prices. Car of the Year material.'),
+    P('sd2',       'SD2',             'triumph',  'sports', 0.60, 5, false, 'hatch',    '#4f7d3a', 'A sharp hatchback to replace the Dolomite.'),
+    P('lynx',      'Lynx',            'triumph',  'sports', 0.65, 7, false, 'fastback', '#7b8f2a', 'A stretched four-seat TR7 with the Rover V8.'),
+    P('metro',     'ADO88',           'austin',   'mass',   0.80, 9, true,  'hatch',    '#c8202f', 'A supermini to take on the Fiesta. A British car to beat the world?'),
+    P('xj40',      'XJ40',            'jaguar',   'luxury', 0.75, 9, false, 'lowsaloon','#51606e', 'The next XJ. Engineering says it will be ready when it is ready.'),
+    P('broadside', 'Broadside',       'triumph',  'sports', 0.60, 12, false,'wedge',    '#a33b6b', 'A TR7 derivative for both MG and Triumph, pleasing neither.'),
+    P('ado74',     'ADO74',           'austin',   'mass',   0.60, 4, false, 'hatch',    '#5a8f9c', 'A supermini to answer the Fiat 127. Needs a new engine, naturally.'),
+    P('rr4',       'Range Rover Four-Door','landrover','luxury',0.90,10,true,'rangerover','#4a5a3c','Two extra doors. Customers have been asking since the day it was launched.'),
+    P('maestro',   'LM10 Maestro',    'austin',   'mass',   0.60, 12, true, 'hatch',    '#2f5fa0', 'A family hatchback to face the Golf, only somewhat later than the Golf.'),
+    P('ninety',    'Land Rover Ninety','landrover','luxury',0.95, 13, true, 'landrover','#a9a184', 'Coil springs at last. Your spine will thank you.'),
+    P('montego',   'LM11 Montego',    'austin',   'mass',   0.55, 14, true, 'saloon',   '#8c2f39', 'The Maestro with a boot, for the company-car park.'),
+    P('xj41',      'XJ41',            'jaguar',   'luxury', 0.65, 14, false,'etype',    '#2f3f36', 'The true E-Type successor, provided nobody keeps adding weight.')
+  ];
+
+  // Not in the brief: three cars already in the works, matching what BL really had coming in 1970-71.
+  const PIPELINE = [
+    { id: 'rangerover', site: 'chessers',  turnsLeft: 1, us: false, eu: true },
+    { id: 'stag',       site: 'chessers',  turnsLeft: 1, us: true,  eu: true },
+    { id: 'marina',     site: 'linkage',   turnsLeft: 2, us: true,  eu: true }
+  ];
+
+  // One headline per turn. Colour only: no effect on the numbers.
+  const NEWS = [
+    'Range Rover spotted under a tarpaulin near Solihull',
+    'Ford’s Cortina outsells everything you make',
+    'Decimal currency arrives. Shop stewards ask for the old sort',
+    'Datsun opens another forty dealers',
+    'Miners walk out. The lights go out',
+    'VAT on the way, says the Chancellor',
+    'Britain joins the Common Market. So do Renault and Fiat',
+    'Oil price quadruples. V8s suddenly less amusing',
+    'Three-day week: factories work by candlelight',
+    'Volkswagen shows a hatchback called the Golf',
+    'Inflation passes 20 per cent',
+    'Lord Ryder’s report recommends more money and more meetings',
+    'Ford unveils the Fiesta',
+    'Chancellor turns back at Heathrow and rings the IMF',
+    'Red Robbo addresses Longbridge in the drizzle',
+    'Japanese makers agree to be “prudent” about exports',
+    'Vauxhall and Opel discover they are the same car',
+    'Ford settles at 17 per cent. Everyone notices',
+    'Winter of Discontent: rubbish piles up in Leicester Square',
+    'Mrs Thatcher asks what, exactly, British Leyland is for'
+  ];
+
+  root.BLData = { CONFIG, RULESETS, INFLATION, BENEFITS, MARQUES, FACTORIES, SUPPLIERS, RESEARCH, LEGACY, PROJECTS, PIPELINE, NEWS };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

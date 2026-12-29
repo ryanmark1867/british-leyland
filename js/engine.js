@@ -1,0 +1,302 @@
+/* British Leyland — rules engine. No DOM. State is plain JSON, so saves are JSON.stringify(state). */
+(function (root) {
+  'use strict';
+  const D = root.BLData;
+  const by = (list) => Object.fromEntries(list.map(x => [x.id, x]));
+  const FACTORY = by(D.FACTORIES), SUPPLIER = by(D.SUPPLIERS), SITE = by(D.RESEARCH);
+  const PROJECT = by(D.PROJECTS), LEGACY = by(D.LEGACY);
+
+  // --- helpers -----------------------------------------------------------
+  function rand(s) { // mulberry32, seed kept in state so saved games replay identically
+    s.rng = (s.rng + 0x6D2B79F5) | 0;
+    let t = Math.imul(s.rng ^ (s.rng >>> 15), 1 | s.rng);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  const pick = (s, a) => a[Math.floor(rand(s) * a.length)];
+  const year = (t) => 1970 + Math.floor(t / 2);
+  const half = (t) => (t % 2) + 1;
+  const label = (t) => `${half(t)}H ${year(t)}`;
+  // Brief: Conservatives for four years, Labour until the last turn, then Conservatives again.
+  const government = (t) => (t < 8 || t >= 19) ? 'Conservative' : 'Labour';
+  const inflation = (t) => D.INFLATION[Math.min(1979, year(t))] / 200; // half-yearly fraction
+  const spec = (id) => LEGACY[id] || PROJECT[id];
+  const modelsAt = (s, fid) => s.models.filter(m => m.factory === fid);
+  const ownedSuppliers = (s) => D.SUPPLIERS.filter(x => s.suppliers[x.id].owned);
+  const restricted = (s) => s.turn < s.bailoutUntil;
+  function fail(msg) { throw new Error(msg); }
+
+  // --- set-up ------------------------------------------------------------
+  function newUnion() {
+    return { pay: 0, benefits: { tea: false, butlins: false, beer: false }, demand: null, choice: null,
+      struck: 0, lastStrike: -9, maxNext: false, carried: 0 };
+  }
+  function newGame(seed, overrides) {
+    const cfg = Object.assign({}, D.CONFIG, overrides || {});
+    const s = {
+      v: 1, cfg, rng: (seed == null ? Math.floor(Math.random() * 2 ** 31) : seed) | 0,
+      turn: 0, cash: cfg.startCash, yearStartCash: cfg.startCash,
+      unions: {}, suppliers: {}, models: [], projects: [], ready: [], retired: [],
+      supplierStrike: null, politics: null, bailoutUntil: 0, bailouts: 0, history: [], over: null
+    };
+    D.FACTORIES.forEach(f => { s.unions[f.id] = newUnion(); s.unions[f.id].pay = cfg.startPay; });
+    D.SUPPLIERS.forEach(x => { s.suppliers[x.id] = { owned: false }; });
+    D.LEGACY.forEach(m => s.models.push({ id: m.id, factory: m.factory, launched: null, pays: m.pays,
+      us: true, eu: true, total: 0, last: 0, recallUntil: 0 }));
+    D.PIPELINE.forEach(p => s.projects.push(Object.assign({}, p)));
+    openTurn(s);
+    return s;
+  }
+
+  // --- start of turn -----------------------------------------------------
+  function openTurn(s) {
+    s.notices = [];
+    if (half(s.turn) === 1) {
+      s.yearStartCash = s.cash;
+      s.politics = rand(s) < s.cfg.politicsChance ? pick(s, ['us', 'eu']) : null;
+      if (s.politics) s.notices.push({ type: 'politics', market: s.politics });
+    }
+    // The first pay round comes in 2H 1970: the brief fixes pay at £33 for 1H 1970.
+    if (s.turn > 0) {
+      const sites = D.FACTORIES.map(f => f.id).concat(ownedSuppliers(s).map(x => x.id));
+      sites.forEach(id => openPayRound(s, id));
+    }
+    const unowned = D.SUPPLIERS.filter(x => !s.suppliers[x.id].owned);
+    s.supplierStrike = unowned.length ? { id: pick(s, unowned).id, choice: null } : null;
+  }
+
+  function openPayRound(s, id) {
+    const u = s.unions[id], c = s.cfg;
+    const inf = inflation(s.turn);
+    u.choice = null;
+    if (u.struck >= 2) { // shut for a year: government settles for you
+      const rise = u.demand + inf;
+      applyRise(s, u, rise);
+      s.notices.push({ type: 'forced', site: id, rise });
+      u.struck = 0; u.demand = null; u.carried = 0; u.maxNext = false;
+      return;
+    }
+    const hard = u.struck > 0 || u.maxNext;
+    const bolshie = hard ? c.bolshieMax : c.bolshieMin + rand(s) * (c.bolshieMax - c.bolshieMin);
+    const base = inf + u.carried;
+    u.demand = c.bolshieMode === 'multiplier' ? base * (1 + bolshie) : base + bolshie;
+    u.parts = { inflation: base, bolshie, hard };
+    u.maxNext = false;
+    if (restricted(s)) u.choice = 'accept'; // bailout terms: agree to everything
+  }
+  function applyRise(s, u, rise) { u.pay *= 1 + rise; }
+  function netDemand(u) { // demand after perks
+    if (u.demand == null) return 0;
+    let cut = 0;
+    for (const k in u.benefits) if (u.benefits[k]) cut += D.BENEFITS[k].cut;
+    return Math.max(0, u.demand - cut);
+  }
+
+  // --- player decisions ----------------------------------------------------
+  const vacancies = (s, siteId) => s.cfg.sitesCapacity - s.projects.filter(p => p.site === siteId).length;
+  function availableProjects(s) {
+    const used = new Set([...s.models, ...s.projects, ...s.ready, ...s.retired].map(x => x.id));
+    return D.PROJECTS.filter(p => p.from <= s.turn && !used.has(p.id));
+  }
+  function projectCost(s, us, eu) {
+    return s.cfg.devCostPerTurn * (1 + (us ? s.cfg.usAdaptation : 0) + (eu ? s.cfg.euAdaptation : 0));
+  }
+  function startProject(s, id, site, opts) {
+    if (!SITE[site] || vacancies(s, site) < 1) fail('No room at that research site.');
+    if (!availableProjects(s).some(p => p.id === id)) fail('That project is not available.');
+    s.projects.push({ id, site, turnsLeft: s.cfg.devTurns, us: !!opts.us, eu: !!opts.eu, isNew: true });
+  }
+  function cancelProject(s, id) {
+    if (!s.projects.some(p => p.id === id)) fail('No such project.');
+    s.projects = s.projects.filter(p => p.id !== id);
+  }
+  function launch(s, id, factory, replaceId) {
+    const car = s.ready.find(r => r.id === id) || fail('That car is not ready.');
+    if (!FACTORY[factory]) fail('No such factory.');
+    const line = modelsAt(s, factory);
+    if (replaceId) {
+      const old = line.find(m => m.id === replaceId) || fail('That model is not built there.');
+      if (restricted(s)) fail('Bailout terms: no model may be retired this year.');
+      drop(s, old);
+    } else if (line.length >= s.cfg.slotsPerFactory) fail('That factory is full: choose a model to replace.');
+    s.ready = s.ready.filter(r => r.id !== id);
+    s.models.push({ id, factory, launched: s.turn, pays: car.pays, us: car.us, eu: car.eu, total: 0, last: 0, recallUntil: 0 });
+  }
+  function drop(s, m) {
+    s.models = s.models.filter(x => x !== m);
+    s.retired.push({ id: m.id, total: m.total, turn: s.turn });
+  }
+  function canRetire(s, m) {
+    if (restricted(s)) return 'Bailout terms: no model may be retired this year.';
+    if (m.pays) return 'Profitable cars can only be retired by replacing them.';
+    return null;
+  }
+  function retire(s, id) {
+    const m = s.models.find(x => x.id === id) || fail('No such model.');
+    const why = canRetire(s, m); if (why) fail(why);
+    drop(s, m);
+  }
+  function setUnion(s, id, choice) {
+    const u = s.unions[id];
+    if (!u || u.demand == null) fail('No demand on the table.');
+    if (restricted(s) && choice !== 'accept') fail('Bailout terms: you must agree to every demand this year.');
+    u.choice = choice;
+  }
+  function toggleBenefit(s, id, key) { // new perks can be withdrawn only until the turn ends
+    const u = s.unions[id];
+    if (u.locked && u.locked[key]) fail('Once granted, a perk is for life.');
+    u.benefits[key] = !u.benefits[key];
+  }
+  function setSupplier(s, choice) {
+    if (!s.supplierStrike) fail('No supplier is on strike.');
+    if (choice === 'buy' && s.cash < s.cfg.supplierPrice) fail('You cannot afford to buy the supplier.');
+    s.supplierStrike.choice = choice;
+  }
+  function pending(s) {
+    const out = [];
+    if (s.supplierStrike && !s.supplierStrike.choice) out.push({ type: 'supplier', id: s.supplierStrike.id });
+    for (const id in s.unions) if (s.unions[id].demand != null && !s.unions[id].choice) out.push({ type: 'union', id });
+    return out;
+  }
+
+  // --- sales -----------------------------------------------------------------
+  function annualDemand(s, m) { // cars a year before market effects
+    if (m.launched == null) {
+      const h = LEGACY[m.id].hist, i = year(s.turn) - 1970;
+      const v = i < h.length ? h[i] : h[h.length - 1] * Math.pow(1 - s.cfg.ageDecay, i - h.length + 1);
+      return v * 1000;
+    }
+    const age = Math.floor((s.turn - m.launched) / 2); // completed years on sale
+    const over = Math.max(0, age - s.cfg.ageLimit + 1);
+    return s.cfg.newSales[PROJECT[m.id].cat] * Math.pow(1 - s.cfg.ageDecay, over);
+  }
+  function salesFor(s, m, output) {
+    const c = s.cfg, base = annualDemand(s, m) / 2 * output * (s.turn < m.recallUntil ? 1 - c.recallSalesHit : 1);
+    const mk = (k) => s.politics === k ? 1 - c.politicsHit : 1;
+    const uk = Math.round(base * c.split.uk);
+    const us = m.us ? Math.round(base * c.split.us * mk('us')) : 0;
+    const eu = m.eu ? Math.round(base * c.split.eu * mk('eu')) : 0;
+    return { uk, us, eu, all: uk + us + eu };
+  }
+  function siteCost(s, id) {
+    const u = s.unions[id], base = FACTORY[id] ? s.cfg.factoryCostPerTurn : s.cfg.ownedSupplierCost;
+    let cost = base * u.pay / s.cfg.startPay;
+    for (const k in u.benefits) if (u.benefits[k]) cost += D.BENEFITS[k].cost;
+    return cost;
+  }
+
+  // --- end of turn ------------------------------------------------------------
+  function endTurn(s) {
+    if (s.over) fail('The game is over.');
+    if (pending(s).length) fail('There are decisions still on your desk.');
+    const c = s.cfg;
+    const r = { turn: s.turn, label: label(s.turn), headline: D.NEWS[s.turn], startCash: s.cash,
+      strikes: [], settled: [], refusedOk: [], shut: null, bought: null, recalls: [], finished: [], sales: [], money: {},
+      units: { uk: 0, us: 0, eu: 0, all: 0 }, politics: s.politics, threeDay: s.turn === 8 };
+    const money = { profits: 0, losses: 0, sites: 0, development: 0, recalls: 0, supplier: 0, bailout: 0 };
+    const closed = {}; // factory id -> reason
+
+    // 1. Pay rounds, at factories and at suppliers you own
+    for (const id in s.unions) {
+      const u = s.unions[id];
+      u.locked = Object.assign({}, u.benefits);
+      if (u.demand == null) continue;
+      const net = netDemand(u);
+      if (u.choice === 'accept') {
+        applyRise(s, u, net); u.struck = 0; u.carried = 0; u.demand = null;
+        r.settled.push({ site: id, rise: net, pay: u.pay });
+      } else if (rand(s) < c.strikeChance) {
+        u.struck += 1; u.carried = u.parts.inflation; u.lastStrike = s.turn;
+        r.strikes.push(id);
+        if (FACTORY[id]) closed[id] = 'strike'; else closed[SUPPLIER[id].feeds] = closed[SUPPLIER[id].feeds] || 'supplier';
+      } else {
+        u.struck = 0; u.carried = 0; u.demand = null; r.refusedOk.push(id);
+      }
+      u.choice = null;
+    }
+    // 2. The supplier dispute
+    const ss = s.supplierStrike;
+    if (ss) {
+      if (ss.choice === 'buy') {
+        s.suppliers[ss.id].owned = true;
+        const u = newUnion(); // joins on the average factory wage
+        u.pay = D.FACTORIES.reduce((a, f) => a + s.unions[f.id].pay, 0) / D.FACTORIES.length;
+        s.unions[ss.id] = u; money.supplier -= c.supplierPrice; r.bought = ss.id;
+      } else {
+        const f = SUPPLIER[ss.id].feeds;
+        closed[f] = closed[f] || 'supplier'; s.unions[f].maxNext = true; r.shut = { supplier: ss.id, factory: f };
+      }
+    }
+    // 3. Build and sell cars
+    s.models.forEach(m => {
+      const u = s.unions[m.factory];
+      let output = closed[m.factory] ? 0 : 1;
+      if (u.benefits.tea) output *= 1 - D.BENEFITS.tea.output;
+      if (r.threeDay) output *= c.threeDayWeekOutput;
+      const sold = salesFor(s, m, output);
+      m.last = sold.all; m.total += sold.all;
+      const cash = sold.all * (m.pays ? c.profitPerCar : -c.lossPerCar);
+      if (cash >= 0) money.profits += cash; else money.losses += cash;
+      for (const k in r.units) r.units[k] += sold[k];
+      r.sales.push({ id: m.id, sold: sold.all, cash });
+    });
+    // 4. Recalls: cars from factories with a strike in the last year
+    s.models.forEach(m => {
+      if (s.turn - s.unions[m.factory].lastStrike < 2 && s.turn + 1 >= m.recallUntil && rand(s) < c.recallChance) {
+        m.recallUntil = s.turn + 3; money.recalls -= c.recallCost; r.recalls.push(m.id);
+      }
+    });
+    // 5. Running costs
+    for (const id in s.unions) if (id !== r.bought) money.sites -= siteCost(s, id);
+    // 6. Research
+    s.projects.forEach(p => { money.development -= projectCost(s, p.us, p.eu); p.turnsLeft -= 1; delete p.isNew; });
+    s.projects.filter(p => p.turnsLeft <= 0).forEach(p => {
+      const pays = rand(s) < PROJECT[p.id].odds;
+      s.ready.push({ id: p.id, us: p.us, eu: p.eu, pays, done: s.turn }); r.finished.push(p.id);
+    });
+    s.projects = s.projects.filter(p => p.turnsLeft > 0);
+
+    for (const k in money) s.cash += money[k];
+    // 7. Year end: does the government step in?
+    if (half(s.turn) === 2) {
+      const loss = s.yearStartCash - s.cash;
+      if (loss > c.bailoutLoss || s.cash < 0) { // brief: loss over £50m. Draft adds: or out of cash at year end
+        const amount = Math.max(loss, 25e6 - s.cash);
+        money.bailout = amount; s.cash += amount; s.bailouts += 1; s.bailoutUntil = s.turn + 3;
+        const axed = [];
+        for (let n = Math.ceil(s.projects.length / 2); n > 0; n--) {
+          const p = pick(s, s.projects); axed.push(p.id); s.projects = s.projects.filter(x => x !== p);
+        }
+        r.bailout = { amount, axed };
+      }
+    }
+    r.money = money; r.closed = closed; r.endCash = s.cash;
+    s.history.push({ turn: s.turn, cash: s.cash, units: r.units.all, strikes: r.strikes.length, bailout: !!r.bailout });
+    s.report = r;
+    s.turn += 1;
+    if (s.turn >= c.turns) { s.over = verdict(s); s.notices = []; s.supplierStrike = null; }
+    else openTurn(s);
+    return r;
+  }
+
+  // --- how did the chairman do? ---------------------------------------------------
+  function verdict(s) {
+    const w = s.cfg.win;
+    const good = s.models.filter(m => m.pays && m.last > 0).length;
+    const modern = s.models.filter(m => m.pays && m.launched != null && s.turn - m.launched <= 2 * s.cfg.ageLimit).length;
+    const pipeline = s.projects.length + s.ready.filter(r => s.turn - r.done <= 2).length; // a car left on the shelf goes stale
+    const tests = [
+      { name: 'Money in the bank', got: s.cash, need: w.cash, money: true, ok: s.cash >= w.cash },
+      { name: 'Profitable cars in production', got: good, need: w.models, ok: good >= w.models },
+      { name: 'Of those, launched in the last 3 years', got: modern, need: w.modern, ok: modern >= w.modern },
+      { name: 'New designs for the 1980s', got: pipeline, need: w.pipeline, ok: pipeline >= w.pipeline },
+      { name: 'Government bailouts', got: s.bailouts, need: w.bailouts, max: true, ok: s.bailouts <= w.bailouts }
+    ];
+    const passed = tests.filter(t => t.ok).length;
+    return { tests, passed, won: passed >= w.passes };
+  }
+
+  root.BLEngine = { newGame, endTurn, startProject, cancelProject, launch, retire, canRetire, setUnion, toggleBenefit,
+    setSupplier, pending, availableProjects, projectCost, vacancies, modelsAt, annualDemand, salesFor, siteCost,
+    netDemand, government, inflation, label, year, half, spec, restricted, verdict, FACTORY, SUPPLIER, SITE, PROJECT };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

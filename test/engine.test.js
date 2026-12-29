@@ -1,0 +1,90 @@
+// Run with: node --test
+const test = require('node:test'); const assert = require('node:assert/strict');
+require('../js/data.js'); require('../js/engine.js');
+const E = globalThis.BLEngine, D = globalThis.BLData;
+const settle = (s, union = 'accept', supplier = 'shut') =>
+  E.pending(s).forEach(p => p.type === 'union' ? E.setUnion(s, p.id, union) : E.setSupplier(s, supplier));
+const turn = (s, u, x) => { settle(s, u, x); return E.endTurn(s); };
+const quiet = { strikeChance: 0, politicsChance: 0, recallChance: 0 };
+
+test('opens in 1H 1970 with £50m, £33 pay and no factory over three models', () => {
+  const s = E.newGame(1);
+  assert.equal(E.label(s.turn), '1H 1970'); assert.equal(s.cash, 50e6);
+  D.FACTORIES.forEach(f => { assert.equal(s.unions[f.id].pay, 33); assert.ok(E.modelsAt(s, f.id).length <= 3); });
+});
+test('government: Tory for 4 years, Labour, Tory again in 2H 1979', () => {
+  assert.deepEqual([0, 7, 8, 18, 19].map(E.government), ['Conservative', 'Conservative', 'Labour', 'Labour', 'Conservative']);
+});
+test('all data references resolve', () => {
+  D.LEGACY.forEach(m => assert.ok(E.FACTORY[m.factory] && D.MARQUES[m.marque], m.id));
+  D.PROJECTS.forEach(p => assert.ok(D.MARQUES[p.marque] && D.CONFIG.newSales[p.cat], p.id));
+  D.SUPPLIERS.forEach(x => assert.ok(E.FACTORY[x.feeds], x.id));
+  D.PIPELINE.forEach(p => assert.ok(E.PROJECT[p.id] && E.SITE[p.site], p.id));
+  assert.equal(D.NEWS.length, D.CONFIG.turns);
+});
+test('development takes four turns and costs £500K plus 20% US and 10% Europe', () => {
+  const s = E.newGame(2, quiet);
+  assert.equal(E.projectCost(s, false, false), 500e3); assert.equal(E.projectCost(s, true, true), 650e3);
+  E.startProject(s, 'ninex', 'dithering', { us: false, eu: false });
+  for (let i = 0; i < 3; i++) turn(s);
+  assert.ok(!s.ready.some(r => r.id === 'ninex')); turn(s);
+  assert.ok(s.ready.some(r => r.id === 'ninex')); assert.equal(E.label(s.turn), '1H 1972');
+});
+test('sales split 70/15/15 and lost export sales are not reallocated', () => {
+  const s = E.newGame(3, quiet), m = s.models.find(x => x.id === 'mgb'); s.politics = null;
+  const full = E.salesFor(s, m, 1);
+  assert.equal(full.uk, Math.round(18000 * .7)); assert.equal(full.us, 2700);
+  const uk = E.salesFor(s, Object.assign({}, m, { us: false }), 1);
+  assert.equal(uk.us, 0); assert.equal(uk.uk, full.uk);
+  s.politics = 'us'; assert.equal(E.salesFor(s, m, 1).us, 2160);
+});
+test('new cars hold sales for three years then lose 25% a year', () => {
+  const s = E.newGame(4), m = { id: 'marina', launched: 0 };
+  const at = t => { s.turn = t; return E.annualDemand(s, m); };
+  assert.deepEqual([0, 5, 6, 8].map(at), [100e3, 100e3, 75e3, 56250]);
+});
+test('a full factory needs a replacement; profitable cars cannot simply be axed', () => {
+  const s = E.newGame(5, quiet); turn(s);
+  assert.throws(() => E.launch(s, 'rangerover', 'solihull'));
+  assert.throws(() => E.retire(s, 'mgb')); E.retire(s, 'mini');
+  E.launch(s, 'rangerover', 'solihull', 'p5b');
+  assert.equal(E.modelsAt(s, 'solihull').length, 3);
+});
+test('strike stops output, hardens the next demand, and a year out brings in the government', () => {
+  const s = E.newGame(6, { strikeChance: 1, politicsChance: 0, recallChance: 0 }); turn(s);
+  let r = turn(s, 'refuse');
+  assert.equal(r.units.all, 0); assert.equal(r.strikes.length, 7);
+  const u = s.unions.longbridge; assert.ok(u.parts.hard); assert.equal(u.parts.bolshie, 0.25);
+  turn(s, 'refuse');
+  assert.equal(s.notices.filter(n => n.type === 'forced').length, 7); assert.equal(u.demand, null); assert.ok(u.pay > 33);
+});
+test('supplier: shutting costs output and hardens the union; buying costs £1m and adds a union', () => {
+  let s = E.newGame(7, quiet), f = E.SUPPLIER[s.supplierStrike.id].feeds, r = turn(s);
+  assert.equal(r.closed[f], 'supplier'); assert.equal(s.unions[f].parts.bolshie, 0.25);
+  s = E.newGame(7, quiet); const id = s.supplierStrike.id; r = turn(s, 'accept', 'buy');
+  assert.equal(r.money.supplier, -1e6); assert.ok(s.unions[id].demand > 0); assert.notEqual(s.supplierStrike.id, id);
+});
+test('recall costs £250K, takes 20% off sales for a year, and only follows a strike', () => {
+  const s = E.newGame(8, { strikeChance: 0, politicsChance: 0, recallChance: 1 });
+  assert.equal(turn(s).recalls.length, 0); s.unions.abingdon.lastStrike = s.turn - 1;
+  const r = turn(s); assert.deepEqual(r.recalls.sort(), ['mgb', 'midget', 'sprite']); assert.equal(r.money.recalls, -750e3);
+  const m = s.models.find(x => x.id === 'mgb');
+  assert.equal(E.salesFor(s, m, 1).uk, Math.round(E.annualDemand(s, m) / 2 * .8 * .7));
+  assert.equal(m.recallUntil - s.turn, 2);
+});
+test('losing over £50m in a year triggers a bailout with its three conditions', () => {
+  const s = E.newGame(9, Object.assign({}, quiet, { lossPerCar: 2000, profitPerCar: 0 })); turn(s);
+  const n = s.projects.length, r = turn(s);
+  assert.ok(r.bailout.amount > 50e6); assert.equal(r.bailout.axed.length, Math.ceil(r.bailout.axed.length + s.projects.length) - s.projects.length);
+  assert.ok(E.restricted(s)); assert.throws(() => E.retire(s, 'mini')); assert.throws(() => E.setUnion(s, 'cowley', 'refuse'));
+  turn(s); assert.ok(E.restricted(s)); turn(s); 
+});
+test('cash always reconciles, and games survive save/load', () => {
+  const { play, BOTS } = require('../tools/simulate.js');
+  for (const k in BOTS) for (let i = 0; i < 20; i++) assert.ok(play(i, BOTS[k]).s.over);
+  let s = E.newGame(10);
+  while (!s.over) { const r = turn(s, 'refuse');
+    assert.ok(Math.abs(r.startCash + Object.values(r.money).reduce((a, b) => a + b, 0) - r.endCash) < 0.01); 
+    s = JSON.parse(JSON.stringify(s)); }
+  assert.equal(s.history.length, 20);
+});

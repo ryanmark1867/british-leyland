@@ -1,0 +1,220 @@
+/* British Leyland — interface. Draws from state; every click goes through ACT. */
+(function () {
+  'use strict';
+  const D = BLData, E = BLEngine, A = BLArt, SAVE = 'british-leyland-save';
+  const $ = (q) => document.querySelector(q), dlg = $('#dlg');
+  let s = null, whole = false, rules = 'brief';
+
+  // --- formatting ---
+  const money = (n) => { const a = Math.abs(n), sg = n < 0 ? '−' : '';
+    return a >= 999.5e3 ? `${sg}£${a >= 99.95e6 ? Math.round(a / 1e6).toLocaleString('en-GB') : (a / 1e6).toFixed(1)}m` : a >= 1e3 ? `${sg}£${Math.round(a / 1e3)}K` : `${sg}£${Math.round(a)}`; };
+  const signed = (n) => (n > 0 ? '+' : '') + money(n);
+  const num = (n) => Math.round(n).toLocaleString('en-GB');
+  const pct = (f) => (f * 100).toFixed(1) + '%';
+  const CAT = { mass: 'Mass market', sports: 'Sports', luxury: 'Luxury' };
+  const placeName = (id) => (E.FACTORY[id] || E.SUPPLIER[id] || E.SITE[id]).name;
+  const verdict = (o) => o >= .8 ? 'Looks like a winner' : o >= .65 ? 'Promising' : o >= .55 ? 'Could go either way' : 'Worrying';
+  const btn = (act, id, text, cls, extra) => `<button class="${cls || ''}" data-act="${act}" data-id="${id || ''}" ${extra || ''}>${text}</button>`;
+  const yearsOn = (m) => m.launched == null ? E.year(s.turn) - E.spec(m.id).since : Math.floor((s.turn - m.launched) / 2);
+  const markets = (m) => 'UK' + (m.us ? ', US' : '') + (m.eu ? ', Europe' : '');
+
+  function save() { try { localStorage.setItem(SAVE, JSON.stringify(s)); } catch (e) { /* private browsing: play on unsaved */ } }
+  function load() { try { const x = JSON.parse(localStorage.getItem(SAVE)); return x && x.v === 1 ? x : null; } catch (e) { return null; } }
+  function toast(t) { const el = $('#toast'); el.textContent = t; el.className = 'on'; clearTimeout(toast.t); toast.t = setTimeout(() => { el.className = ''; }, 3500); }
+  function open(html, cls) { dlg.className = cls || ''; dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
+  const close = () => dlg.open && dlg.close();
+
+  // --- main screen ---
+  function render() {
+    const scroll = { strip: ($('.strip') || {}).scrollLeft || 0, tray: ($('.tray') || {}).scrollTop || 0 };
+    const t = Math.min(s.turn, s.cfg.turns - 1), gov = E.government(t), left = E.pending(s).length;
+    const last = s.history[s.history.length - 1], prev = s.history[s.history.length - 2];
+    const delta = last ? last.cash - (prev ? prev.cash : s.cfg.startCash) : null;
+    $('#app').innerHTML = `
+      <header>
+        ${A.plughole('logo')}
+        <div class="date"><b>${E.label(t)}</b><span class="gov ${gov}">${gov} government</span></div>
+        <div class="cash ${s.cash < 0 ? 'neg' : ''}"><b>${money(s.cash)}</b><span>${delta == null ? 'in the bank' : signed(delta) + ' last turn'}</span></div>
+        <div class="tally"><b>${s.models.length}</b><span>cars in production</span></div>
+        <div class="tally"><b>${s.projects.length}</b><span>in development</span></div>
+        <div class="go">${s.over ? btn('ending', '', 'See the verdict', 'primary')
+          : btn('end', '', left ? `${left} decision${left > 1 ? 's' : ''} to make` : `End ${E.label(t)}`, 'primary', left ? 'aria-disabled="true"' : '')}
+          ${btn('menu', '', 'Menu', 'quiet')}</div>
+      </header>
+      <div class="strip" tabindex="0" aria-label="Your cars">
+        ${s.ready.map(readyCard).join('')}
+        ${s.projects.slice().sort((a, b) => a.turnsLeft - b.turnsLeft).map(devCard).join('')}
+        ${s.models.slice().sort((a, b) => (b.launched || -1) - (a.launched || -1)).map(modelCard).join('')}
+      </div>
+      <main>
+        <section class="mapwrap">${BLMap.render(s, whole)}
+          <div class="mapbar">${btn('zoom', '', whole ? 'Zoom to the factories' : 'Show all of Britain', 'quiet')}</div>
+          <div class="key"><span><i class="k f"></i>Factory</span><span><i class="k s"></i>Supplier</span><span><i class="k o"></i>Supplier you own</span><span><i class="k h"></i>Research</span><span><i class="k a"></i>On strike</span></div>
+        </section>
+        <section class="tray" aria-label="In-tray">${tray()}</section>
+      </main>`;
+    $('.strip').scrollLeft = scroll.strip; $('.tray').scrollTop = scroll.tray;
+    save();
+  }
+  const cardTop = (id) => { const c = E.spec(id); return `${A.car(c)}<h3>${c.name}</h3><p class="mq">${A.badge(c.marque)} ${CAT[c.cat]}</p>`; };
+  function modelCard(m) {
+    const c = E.spec(m.id), y = yearsOn(m);
+    return `<button class="cc" data-act="model" data-id="${m.id}">${cardTop(m.id)}
+      <p>${y ? `${y} year${y > 1 ? 's' : ''} in production` : 'New this year'}</p><p>${num(m.total)} sold</p>
+      <p class="${m.pays ? 'pos' : 'neg'}">${m.pays ? 'Makes money' : 'Loses money'}${s.turn < m.recallUntil ? ', recalled' : ''}</p></button>`;
+  }
+  const devCard = (p) => `<button class="cc dev" data-act="project" data-id="${p.id}">${cardTop(p.id)}<p>In development</p><p>Ready <b>${E.label(s.turn + p.turnsLeft)}</b></p></button>`;
+  const readyCard = (r) => `<button class="cc ready" data-act="launch" data-id="${r.id}">${cardTop(r.id)}<p><b>Ready to build</b></p><p class="${r.pays ? 'pos' : 'neg'}">${r.pays ? 'Will make money' : 'Will lose money'}</p></button>`;
+
+  // --- in-tray ---
+  function tray() {
+    if (s.over) return `<div class="memo"><h2>The decade is over</h2><p>${s.over.won ? 'You leave a going concern.' : 'Mrs Thatcher has sent a car.'}</p>${btn('ending', '', 'See the verdict', 'primary')}</div>`;
+    let h = '';
+    if (E.restricted(s)) h += `<div class="memo bad"><h2>Bailout terms until ${E.label(s.bailoutUntil)}</h2><p>You must accept every union demand and may not retire any car.</p></div>`;
+    s.notices.forEach(n => {
+      if (n.type === 'forced') h += `<div class="memo bad"><h2>Minister settles at ${placeName(n.site)}</h2><p>A year without work was enough for Whitehall. You are paying ${pct(n.rise)} more.</p></div>`;
+      if (n.type === 'politics') h += `<div class="memo bad"><h2>Row with ${n.market === 'us' ? 'Washington' : 'Europe'}</h2><p>Your ${n.market === 'us' ? 'US' : 'European'} sales are down 20% for the year.</p></div>`;
+    });
+    if (s.supplierStrike) {
+      const x = E.SUPPLIER[s.supplierStrike.id], f = E.FACTORY[x.feeds], ch = s.supplierStrike.choice;
+      h += `<div class="memo ${ch ? 'done' : ''}"><h2>${x.name} is on strike</h2><p>No ${x.part === 'electrical' ? 'electrics' : x.part} for ${f.name}. Buy the firm and inherit its union, or lose ${f.name}’s output until ${E.label(s.turn + 1)}.</p>
+        <div class="row">${btn('supplier', 'buy', `Buy ${x.name}, ${money(s.cfg.supplierPrice)}`, ch === 'buy' ? 'sel' : '', s.cash < s.cfg.supplierPrice ? 'disabled' : '')}${btn('supplier', 'shut', `Shut ${f.name}`, ch === 'shut' ? 'sel' : '')}</div></div>`;
+    }
+    const rounds = Object.keys(s.unions).filter(id => s.unions[id].demand != null);
+    if (rounds.length) {
+      const free = !E.restricted(s);
+      h += `<div class="memo ${rounds.every(id => s.unions[id].choice) ? 'done' : ''}"><h2>Pay demands</h2><p>Refuse and there is a ${s.cfg.strikeChance * 100}% chance they walk out for six months.</p>
+        <div class="row">${btn('all', 'accept', 'Accept all')}${free ? btn('all', 'refuse', 'Refuse all') : ''}</div>
+        ${rounds.map(id => unionRow(id, free)).join('')}</div>`;
+    } else if (s.turn === 0) h += `<div class="memo"><h2>Pay is £33 a week</h2><p>The unions have agreed to wait until 2H 1970. Enjoy it.</p></div>`;
+    s.ready.forEach(r => { h += `<div class="memo"><h2>${E.spec(r.id).name} is ready</h2><p>Finance expects it to ${r.pays ? 'make' : 'lose'} money. Choose a factory to build it.</p><div class="row">${btn('launch', r.id, 'Put into production')}</div></div>`; });
+    const free = D.RESEARCH.filter(x => E.vacancies(s, x.id) > 0);
+    if (free.length) h += `<div class="memo"><h2>Room for new projects</h2><p>Two years from first sketch to factory, ${money(s.cfg.devCostPerTurn)} a turn each.</p><div class="row">${free.map(x => btn('pick', x.id, `${x.name}: ${E.vacancies(s, x.id)} free`)).join('')}</div></div>`;
+    return h;
+  }
+  function unionRow(id, free) {
+    const u = s.unions[id], net = E.netDemand(u), more = E.siteCost(s, id);
+    const perks = Object.values(u.benefits).filter(Boolean).length;
+    return `<div class="union ${u.choice || ''}"><div class="who"><b>${placeName(id)}</b><span>wants ${pct(net)} on £${num(u.pay)} a week${u.struck ? ', out on strike' : ''}</span><span>Site now costs ${money(more)} a turn</span></div>
+      <div class="row">${btn('pay', id, 'Accept', u.choice === 'accept' ? 'sel' : '')}${free ? btn('refuse', id, 'Refuse', u.choice === 'refuse' ? 'sel' : '') : ''}${btn('perks', id, perks ? `Perks (${perks})` : 'Perks', 'quiet')}</div></div>`;
+  }
+
+  // --- dialogs ---
+  const head = (t) => `<div class="dh">${A.plughole('sm')}<h2>${t}</h2>${btn('close', '', 'Close', 'quiet')}</div>`;
+  function perksDialog(id) {
+    const u = s.unions[id];
+    open(`${head(`Perks at ${placeName(id)}`)}<p>Each one lowers this demand and every later one. Once the turn ends, a perk is permanent.</p>
+      ${Object.keys(D.BENEFITS).map(k => { const b = D.BENEFITS[k], lock = u.locked && u.locked[k];
+        return `<label class="perk"><input type="checkbox" data-act="perk" data-id="${id}" data-key="${k}" ${u.benefits[k] ? 'checked' : ''} ${lock ? 'disabled' : ''}><span><b>${b.name}</b><br>${b.blurb}${lock ? '. Already granted' : ''}</span></label>`; }).join('')}
+      <p>Demand: <b>${pct(u.demand)}</b> before perks, <b>${pct(E.netDemand(u))}</b> after.</p><div class="row">${btn('close', '', 'Done', 'primary')}</div>`);
+  }
+  function siteDialog(id) {
+    if (E.SITE[id]) {
+      const list = s.projects.filter(p => p.site === id), v = E.vacancies(s, id);
+      return open(`${head(E.SITE[id].name)}<p>Research establishment, ${E.SITE[id].county}. The lake is lovely.</p>
+        <div class="grid">${list.map(devCard).join('')}</div>${v && !s.over ? `<div class="row">${btn('pick', id, 'Start a project', 'primary')}</div>` : '<p>Both drawing offices are busy.</p>'}`, 'wide');
+    }
+    const u = s.unions[id];
+    const facts = u ? `<dl><dt>Pay</dt><dd>£${num(u.pay)} a week</dd><dt>Running cost</dt><dd>${money(E.siteCost(s, id))} a turn</dd><dt>Perks</dt><dd>${Object.keys(u.benefits).filter(k => u.benefits[k]).map(k => D.BENEFITS[k].name).join(', ') || 'None'}</dd></dl>` : '';
+    if (E.FACTORY[id]) {
+      const f = E.FACTORY[id], sup = D.SUPPLIERS.filter(x => x.feeds === id).map(x => `${x.name} (${x.part})`).join(', ');
+      return open(`${head(`${f.name}, ${f.town}`)}${facts}<p>Depends on ${sup}.</p><div class="grid">${E.modelsAt(s, id).map(modelCard).join('')}</div>`, 'wide');
+    }
+    const x = E.SUPPLIER[id];
+    open(`${head(x.name)}<p>Makes ${x.part === 'electrical' ? 'electrics' : x.part} for ${E.FACTORY[x.feeds].name}. ${s.suppliers[id].owned ? 'You own it, and its pay rounds.' : 'Independent. You can buy it when it strikes.'}</p>${facts}`);
+  }
+  function modelDialog(id) {
+    const m = s.models.find(x => x.id === id); if (!m) return;
+    const c = E.spec(id), why = s.over ? 'The decade is over.' : E.canRetire(s, m), per = m.pays ? s.cfg.profitPerCar : -s.cfg.lossPerCar;
+    open(`${head(c.name)}<div class="hero">${A.car(c)}</div><p>${A.badge(c.marque)} ${CAT[c.cat]}, built at ${E.FACTORY[m.factory].name}</p>
+      <dl><dt>In production</dt><dd>${yearsOn(m)} years</dd><dt>Sold since 1970</dt><dd>${num(m.total)}</dd><dt>Sold last turn</dt><dd>${num(m.last)}</dd>
+      <dt>This turn at full output</dt><dd>${num(E.salesFor(s, m, 1).all)}</dd><dt>Each car</dt><dd class="${m.pays ? 'pos' : 'neg'}">${m.pays ? 'makes' : 'loses'} ${money(Math.abs(per))}</dd><dt>Sold in</dt><dd>${markets(m)}</dd></dl>
+      <div class="row">${why ? `<p class="why">${why}</p>` : btn('retire', id, `Retire the ${c.name}`, 'danger')}</div>`);
+  }
+  function projectDialog(id) {
+    const p = s.projects.find(x => x.id === id); if (!p) return;
+    const c = E.spec(id);
+    open(`${head(c.name)}<div class="hero">${A.car(c)}</div><p>${c.note}</p><dl><dt>At</dt><dd>${E.SITE[p.site].name}</dd><dt>Ready</dt><dd>${E.label(s.turn + p.turnsLeft)}</dd><dt>Cost</dt><dd>${money(E.projectCost(s, p.us, p.eu))} a turn</dd><dt>For sale in</dt><dd>${markets(p)}</dd></dl>
+      <div class="row">${btn('cancel', id, 'Cancel the project', 'danger')}</div>`);
+  }
+  function pickDialog(site) {
+    const list = E.availableProjects(s), later = D.PROJECTS.filter(p => p.from > s.turn).length;
+    open(`${head(`New project at ${E.SITE[site].name}`)}<p>Tick the export markets before you start: US cars need rubber bumpers and smog kit (+20%), European ones the steering wheel moved and yellow headlights (+10%).</p>
+      <p><b>${list.length} idea${list.length === 1 ? '' : 's'} on the table, ${later} more to come this decade.</b> There are no others, so keep some back for 1978 and 1979.</p>
+      <div class="picks">${list.map(c => `<div class="pick">${A.car(c)}<div><h3>${c.name}</h3><p class="mq">${A.badge(c.marque)} ${CAT[c.cat]}, ${num(s.cfg.newSales[c.cat])} a year</p><p>${c.note}</p><p><b>${verdict(c.odds)}</b>${c.real ? '' : ' · never built in real life'}</p>
+        <div class="row"><label><input type="checkbox" id="us-${c.id}" checked> US</label><label><input type="checkbox" id="eu-${c.id}" checked> Europe</label>${btn('start', c.id, 'Start work', 'primary', `data-site="${site}"`)}</div></div></div>`).join('') || '<p>The drawing boards are bare. New ideas arrive as the decade goes on.</p>'}</div>`, 'wide');
+  }
+  function launchDialog(id) {
+    const r = s.ready.find(x => x.id === id); if (!r) return; const c = E.spec(id), locked = E.restricted(s);
+    open(`${head(`Where will you build the ${c.name}?`)}<div class="hero">${A.car(c)}</div><p>Expected sales ${num(s.cfg.newSales[c.cat])} a year, less any market you skipped. It will ${r.pays ? `make ${money(s.cfg.profitPerCar)}` : `lose ${money(s.cfg.lossPerCar)}`} a car.${locked ? ' Bailout terms stop you replacing a model this year.' : ''}</p>
+      ${D.FACTORIES.map(f => { const line = E.modelsAt(s, f.id);
+        return `<div class="fac"><h3>${f.name}</h3><div class="row">${line.map(m => btn('place', id, `Replace ${E.spec(m.id).name}<small>${num(E.annualDemand(s, m))} a year, ${m.pays ? 'makes' : 'loses'} money</small>`, '', `data-f="${f.id}" data-old="${m.id}" ${locked ? 'disabled' : ''}`)).join('')}${line.length < s.cfg.slotsPerFactory ? btn('place', id, 'Use the empty line', 'primary', `data-f="${f.id}"`) : ''}</div></div>`; }).join('')}`, 'wide');
+  }
+  function reportDialog(r) {
+    const name = (id) => E.spec(id).name, list = (a) => a.map(placeName).join(', '), it = [];
+    if (r.bailout) it.push(['bad', `Government bails you out with ${money(r.bailout.amount)}`, `In return: every union demand accepted and no car retired for a year.${r.bailout.axed.length ? ` Cancelled “to save money”: ${r.bailout.axed.map(name).join(', ')}.` : ''}`]);
+    if (r.strikes.length) it.push(['bad', `Out on strike: ${list(r.strikes)}`, 'No cars left the gates. Next time they will want more.']);
+    if (r.shut) it.push(['bad', `${placeName(r.shut.factory)} shut for want of parts`, `${placeName(r.shut.supplier)} stayed out. The ${placeName(r.shut.factory)} union has taken note.`]);
+    if (r.recalls.length) it.push(['bad', `Recalled: ${r.recalls.map(name).join(', ')}`, 'Sales down 20% for the next year.']);
+    if (r.bought) it.push(['', `You now own ${placeName(r.bought)}`, 'Its union looks forward to meeting you.']);
+    if (r.finished.length) it.push(['good', `Ready to build: ${r.finished.map(name).join(', ')}`, 'Find each one a factory.']);
+    if (r.refusedOk.length) it.push(['good', `Refused and got away with it: ${list(r.refusedOk)}`, 'Pay stays where it was.']);
+    if (r.settled.length) it.push(['', `Settled: ${list(r.settled.map(x => x.site))}`, `Rises from ${pct(Math.min(...r.settled.map(x => x.rise)))} to ${pct(Math.max(...r.settled.map(x => x.rise)))}.`]);
+    if (r.threeDay) it.push(['bad', 'The three-day week cost you 13% of output', 'Candles are extra.']);
+    const best = r.sales.slice().sort((a, b) => b.cash - a.cash), M = r.money;
+    const lines = [['Profitable cars', M.profits], ['Money-losing cars', M.losses], ['Factories and suppliers', M.sites], ['Development', M.development], ['Recalls', M.recalls], ['Suppliers bought', M.supplier], ['Bailout', M.bailout]].filter(x => x[1]);
+    open(`<div class="paper"><p class="mast">The Longbridge Echo</p><p class="dl">${r.label}</p><h2>${r.headline}</h2>
+      <div class="cols"><div>${it.map(i => `<article class="${i[0]}"><h3>${i[1]}</h3><p>${i[2]}</p></article>`).join('') || '<p>A quiet six months. Nobody can remember the last one.</p>'}</div>
+      <div><table><caption>The accounts</caption>${lines.map(l => `<tr><td>${l[0]}</td><td>${signed(l[1])}</td></tr>`).join('')}<tr class="tot"><td>In the bank</td><td>${money(r.endCash)}</td></tr></table>
+      <table><caption>${num(r.units.all)} cars sold</caption><tr><td>UK and Ireland</td><td>${num(r.units.uk)}</td></tr><tr><td>US</td><td>${num(r.units.us)}</td></tr><tr><td>Europe</td><td>${num(r.units.eu)}</td></tr></table>
+      ${best.length ? `<p class="small">Best earner: ${name(best[0].id)}, ${signed(best[0].cash)}. Worst: ${name(best[best.length - 1].id)}, ${signed(best[best.length - 1].cash)}.</p>` : ''}</div></div>
+      <div class="row">${btn(s.over ? 'ending' : 'close', '', s.over ? 'See the verdict' : `On to ${E.label(s.turn)}`, 'primary')}</div></div>`, 'wide news');
+  }
+  function endingDialog() {
+    const o = s.over, val = (t, n) => t.money ? money(n) : num(n);
+    open(`<div class="end ${o.won ? 'won' : 'lost'}">${A.plughole('big', o.won ? '#1c3f8b' : '#7d8288')}<h2>${o.won ? 'British Leyland lives' : 'Down the plughole'}</h2>
+      <p>${o.won ? 'Mrs Thatcher reads your accounts twice, looking for the trick. There is a stable of cars people want and more on the way. The 1980s are yours.' : 'Mrs Thatcher closes the folder. The factories will make nice retail parks.'}</p>
+      <table>${o.tests.map(t => `<tr class="${t.ok ? 'pos' : 'neg'}"><td>${t.ok ? 'Passed' : 'Failed'}</td><td>${t.name}</td><td>${val(t, t.got)}</td><td>${t.max ? 'no more than' : 'needed'} ${val(t, t.need)}</td></tr>`).join('')}</table>
+      <p>${o.passed} of 5 passed. You needed ${s.cfg.win.passes}.</p><div class="row">${btn('intro', '', 'Play again', 'primary')}${btn('close', '', 'Look around', 'quiet')}</div></div>`, 'wide');
+  }
+  function intro() {
+    const saved = load(), w = D.CONFIG.win;
+    open(`<div class="intro">${A.plughole('big')}<h1>British Leyland</h1><p class="lead">It is January 1970 and you are the new chairman. Congratulations, and sorry.</p>
+      <p>You have £50 million, seven factories, 21 cars and a great many shop stewards. Decide what to build, what to kill and whom to pay. In twenty turns Mrs Thatcher arrives with an axe. Pass ${w.passes} of these 5 tests and she puts it away:</p>
+      <ul><li>£${w.cash / 1e6}m in the bank</li><li>${w.models} profitable cars in production</li><li>${w.modern} of them launched in the last 3 years</li><li>${w.pipeline} new designs on the way</li><li>No more than ${w.bailouts} government bailout</li></ul>
+      <fieldset><legend>Difficulty</legend>${Object.keys(D.RULESETS).map(k => `<label class="perk"><input type="radio" name="rules" data-act="rules" data-id="${k}" ${k === rules ? 'checked' : ''}><span><b>${D.RULESETS[k].name}</b><br>${D.RULESETS[k].blurb}</span></label>`).join('')}</fieldset>
+      <div class="row">${saved && !saved.over ? btn('resume', '', `Resume ${E.label(saved.turn)}`, 'primary') : ''}${btn('new', '', 'Start in 1970', saved && !saved.over ? '' : 'primary')}</div></div>`);
+  }
+
+  // --- actions ---
+  const ACT = {
+    close, intro, ending: endingDialog, site: (id) => siteDialog(id), model: (id) => modelDialog(id), project: (id) => projectDialog(id),
+    pick: (id) => pickDialog(id), launch: (id) => launchDialog(id), perks: (id) => perksDialog(id),
+    zoom() { whole = !whole; render(); }, menu: intro, rules(id) { rules = id; },
+    new() { s = E.newGame(null, D.RULESETS[rules].set); close(); render(); },
+    resume() { s = load(); close(); render(); },
+    pay(id) { E.setUnion(s, id, 'accept'); render(); }, refuse(id) { E.setUnion(s, id, 'refuse'); render(); },
+    all(choice) { Object.keys(s.unions).forEach(id => s.unions[id].demand != null && E.setUnion(s, id, choice)); render(); },
+    perk(id, el) { E.toggleBenefit(s, id, el.dataset.key); render(); perksDialog(id); },
+    supplier(ch) { E.setSupplier(s, ch); render(); },
+    start(id, el) { E.startProject(s, id, el.dataset.site, { us: $(`#us-${id}`).checked, eu: $(`#eu-${id}`).checked }); close(); render(); toast(`Work begins on the ${E.spec(id).name}.`); },
+    cancel(id) { E.cancelProject(s, id); close(); render(); toast(`${E.spec(id).name} cancelled.`); },
+    place(id, el) { E.launch(s, id, el.dataset.f, el.dataset.old || null); close(); render(); toast(`${E.spec(id).name} goes into production at ${placeName(el.dataset.f)}.`); },
+    retire(id) { E.retire(s, id); close(); render(); toast(`The ${E.spec(id).name} is no more.`); },
+    end() { if (E.pending(s).length) { toast('Deal with the supplier strike and every pay demand first.'); return; } const r = E.endTurn(s); render(); $('.tray').scrollTop = 0; reportDialog(r); }
+  };
+  function fire(e) {
+    const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+    if (el.tagName === 'INPUT' && e.type === 'click') return; // inputs fire on change
+    try { ACT[el.dataset.act](el.dataset.id, el); } catch (err) { console.error(err); toast(err.message); }
+  }
+  document.addEventListener('click', fire);
+  document.addEventListener('change', fire);
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('g.site')) { e.preventDefault(); fire(e); } });
+  dlg.addEventListener('cancel', e => { if (!s) e.preventDefault(); });
+
+  const kept = load(); // draw something behind the title card without touching the save
+  s = kept || E.newGame(1);
+  if (kept) render(); else { render(); try { localStorage.removeItem(SAVE); } catch (e) {} }
+  intro();
+})();
