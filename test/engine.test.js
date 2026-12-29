@@ -23,8 +23,8 @@ test('all data references resolve', () => {
   assert.equal(D.NEWS.length, D.CONFIG.turns);
 });
 test('development takes four turns and costs £500K plus 20% US and 10% Europe', () => {
-  const s = E.newGame(2, quiet);
-  assert.equal(E.projectCost(s, false, false), 500e3); assert.equal(E.projectCost(s, true, true), 650e3);
+  const s = E.newGame(2, Object.assign({ variedCars: false }, quiet));
+  assert.equal(E.projectCost(s, 'ninex', false, false), 500e3); assert.equal(E.projectCost(s, 'ninex', true, true), 650e3);
   E.startProject(s, 'ninex', 'dithering', { us: false, eu: false });
   for (let i = 0; i < 3; i++) turn(s);
   assert.ok(!s.ready.some(r => r.id === 'ninex')); turn(s);
@@ -42,6 +42,21 @@ test('new cars hold sales for three years then lose 25% a year', () => {
   const s = E.newGame(4), m = { id: 'marina', launched: 0 };
   const at = t => { s.turn = t; return E.annualDemand(s, m); };
   assert.deepEqual([0, 5, 6, 8].map(at), [100e3, 100e3, 75e3, 56250]);
+});
+test('varied cars: own cost and sales within forecast; classes average near the brief; brief rules stay flat', () => {
+  const s = E.newGame(11, quiet);
+  assert.equal(E.projectCost(s, 'metro', false, false), 1e6); assert.equal(E.projectCost(s, 'marina', true, false), 420e3);
+  D.PROJECTS.forEach(p => assert.equal(D.FORECASTS[p.id].length, 3, p.id));
+  for (const cat in D.CONFIG.newSales) {
+    const c = D.PROJECTS.filter(p => p.cat === cat), avg = c.reduce((a, p) => a + E.forecast(s, p.id).mid, 0) / c.length;
+    assert.ok(Math.abs(avg / D.CONFIG.newSales[cat] - 1) < 0.15, `${cat} ${avg}`);
+  }
+  for (let i = 0; i < 50; i++) { const g = E.newGame(i, quiet); turn(g);
+    const r = g.ready.find(x => x.id === 'stag'), f = E.forecast(g, 'stag');
+    assert.ok(r.sales >= f.low - 250 && r.sales <= f.high + 250);
+    E.launch(g, 'stag', 'speke', 't1300'); assert.equal(E.annualDemand(g, g.models.find(m => m.id === 'stag')), r.sales); }
+  const b = E.newGame(1, D.RULESETS.brief.set); turn(b);
+  assert.equal(b.ready.find(x => x.id === 'stag').sales, 50e3); assert.equal(b.cfg.profitPerCar, 500);
 });
 test('a full factory needs a replacement; profitable cars cannot simply be axed', () => {
   const s = E.newGame(5, quiet); turn(s);

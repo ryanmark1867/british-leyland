@@ -3,7 +3,7 @@
   'use strict';
   const D = BLData, E = BLEngine, A = BLArt, SAVE = 'british-leyland-save';
   const $ = (q) => document.querySelector(q), dlg = $('#dlg');
-  let s = null, whole = false, rules = 'brief';
+  let s = null, whole = false, rules = 'hard';
 
   // --- formatting ---
   const money = (n) => { const a = Math.abs(n), sg = n < 0 ? '−' : '';
@@ -15,6 +15,7 @@
   const placeName = (id) => (E.FACTORY[id] || E.SUPPLIER[id] || E.SITE[id]).name;
   const verdict = (o) => o >= .8 ? 'Looks like a winner' : o >= .65 ? 'Promising' : o >= .55 ? 'Could go either way' : 'Worrying';
   const btn = (act, id, text, cls, extra) => `<button class="${cls || ''}" data-act="${act}" data-id="${id || ''}" ${extra || ''}>${text}</button>`;
+  const range = (id) => { const f = E.forecast(s, id); return f.spread ? `${num(f.low)} to ${num(f.high)}` : num(f.mid); };
   const yearsOn = (m) => m.launched == null ? E.year(s.turn) - E.spec(m.id).since : Math.floor((s.turn - m.launched) / 2);
   const markets = (m) => 'UK' + (m.us ? ', US' : '') + (m.eu ? ', Europe' : '');
 
@@ -87,9 +88,9 @@
         <div class="row">${btn('all', 'accept', 'Accept all')}${free ? btn('all', 'refuse', 'Refuse all') : ''}</div>
         ${rounds.map(id => unionRow(id, free)).join('')}</div>`;
     } else if (s.turn === 0) h += `<div class="memo"><h2>Pay is £33 a week</h2><p>The unions have agreed to wait until 2H 1970. Enjoy it.</p></div>`;
-    s.ready.forEach(r => { h += `<div class="memo"><h2>${E.spec(r.id).name} is ready</h2><p>Finance expects it to ${r.pays ? 'make' : 'lose'} money. Choose a factory to build it.</p><div class="row">${btn('launch', r.id, 'Put into production')}</div></div>`; });
+    s.ready.forEach(r => { h += `<div class="memo"><h2>${E.spec(r.id).name} is ready</h2><p>Finance expects it to sell ${num(r.sales || s.cfg.newSales[E.spec(r.id).cat])} a year and ${r.pays ? 'make' : 'lose'} money. Choose a factory to build it.</p><div class="row">${btn('launch', r.id, 'Put into production')}</div></div>`; });
     const free = D.RESEARCH.filter(x => E.vacancies(s, x.id) > 0);
-    if (free.length) h += `<div class="memo"><h2>Room for new projects</h2><p>Two years from first sketch to factory, ${money(s.cfg.devCostPerTurn)} a turn each.</p><div class="row">${free.map(x => btn('pick', x.id, `${x.name}: ${E.vacancies(s, x.id)} free`)).join('')}</div></div>`;
+    if (free.length) h += `<div class="memo"><h2>Room for new projects</h2><p>Two years from first sketch to factory. Costs and prospects vary.</p><div class="row">${free.map(x => btn('pick', x.id, `${x.name}: ${E.vacancies(s, x.id)} free`)).join('')}</div></div>`;
     return h;
   }
   function unionRow(id, free) {
@@ -134,19 +135,20 @@
   function projectDialog(id) {
     const p = s.projects.find(x => x.id === id); if (!p) return;
     const c = E.spec(id);
-    open(`${head(c.name)}<div class="hero">${A.car(c)}</div><p>${c.note}</p><dl><dt>At</dt><dd>${E.SITE[p.site].name}</dd><dt>Ready</dt><dd>${E.label(s.turn + p.turnsLeft)}</dd><dt>Cost</dt><dd>${money(E.projectCost(s, p.us, p.eu))} a turn</dd><dt>For sale in</dt><dd>${markets(p)}</dd></dl>
+    open(`${head(c.name)}<div class="hero">${A.car(c)}</div><p>${c.note}</p><dl><dt>At</dt><dd>${E.SITE[p.site].name}</dd><dt>Ready</dt><dd>${E.label(s.turn + p.turnsLeft)}</dd><dt>Sales forecast</dt><dd>${range(id)} a year</dd><dt>Cost</dt><dd>${money(E.projectCost(s, id, p.us, p.eu))} a turn</dd><dt>Profit?</dt><dd>${verdict(c.odds)}</dd><dt>For sale in</dt><dd>${markets(p)}</dd></dl>
       <div class="row">${btn('cancel', id, 'Cancel the project', 'danger')}</div>`);
   }
   function pickDialog(site) {
     const list = E.availableProjects(s), later = D.PROJECTS.filter(p => p.from > s.turn).length;
     open(`${head(`New project at ${E.SITE[site].name}`)}<p>Tick the export markets before you start: US cars need rubber bumpers and smog kit (+20%), European ones the steering wheel moved and yellow headlights (+10%).</p>
       <p><b>${list.length} idea${list.length === 1 ? '' : 's'} on the table, ${later} more to come this decade.</b> There are no others, so keep some back for 1978 and 1979.</p>
-      <div class="picks">${list.map(c => `<div class="pick">${A.car(c)}<div><h3>${c.name}</h3><p class="mq">${A.badge(c.marque)} ${CAT[c.cat]}, ${num(s.cfg.newSales[c.cat])} a year</p><p>${c.note}</p><p><b>${verdict(c.odds)}</b>${c.real ? '' : ' · never built in real life'}</p>
+      <div class="picks">${list.map(c => `<div class="pick">${A.car(c)}<div><h3>${c.name}</h3><p class="mq">${A.badge(c.marque)} ${CAT[c.cat]}</p><p>${c.note}${c.real ? '' : ' Never built in real life.'}</p>
+        <dl><dt>Sales a year</dt><dd>${range(c.id)}</dd><dt>Cost a turn</dt><dd>${money(E.projectCost(s, c.id, false, false))}</dd><dt>Profit?</dt><dd>${verdict(c.odds)}</dd></dl>
         <div class="row"><label><input type="checkbox" id="us-${c.id}" checked> US</label><label><input type="checkbox" id="eu-${c.id}" checked> Europe</label>${btn('start', c.id, 'Start work', 'primary', `data-site="${site}"`)}</div></div></div>`).join('') || '<p>The drawing boards are bare. New ideas arrive as the decade goes on.</p>'}</div>`, 'wide');
   }
   function launchDialog(id) {
     const r = s.ready.find(x => x.id === id); if (!r) return; const c = E.spec(id), locked = E.restricted(s);
-    open(`${head(`Where will you build the ${c.name}?`)}<div class="hero">${A.car(c)}</div><p>Expected sales ${num(s.cfg.newSales[c.cat])} a year, less any market you skipped. It will ${r.pays ? `make ${money(s.cfg.profitPerCar)}` : `lose ${money(s.cfg.lossPerCar)}`} a car.${locked ? ' Bailout terms stop you replacing a model this year.' : ''}</p>
+    open(`${head(`Where will you build the ${c.name}?`)}<div class="hero">${A.car(c)}</div><p>Expected sales ${num(r.sales || s.cfg.newSales[c.cat])} a year, less any market you skipped. It will ${r.pays ? `make ${money(s.cfg.profitPerCar)}` : `lose ${money(s.cfg.lossPerCar)}`} a car.${locked ? ' Bailout terms stop you replacing a model this year.' : ''}</p>
       ${D.FACTORIES.map(f => { const line = E.modelsAt(s, f.id);
         return `<div class="fac"><h3>${f.name}</h3><div class="row">${line.map(m => btn('place', id, `Replace ${E.spec(m.id).name}<small>${num(E.annualDemand(s, m))} a year, ${m.pays ? 'makes' : 'loses'} money</small>`, '', `data-f="${f.id}" data-old="${m.id}" ${locked ? 'disabled' : ''}`)).join('')}${line.length < s.cfg.slotsPerFactory ? btn('place', id, 'Use the empty line', 'primary', `data-f="${f.id}"`) : ''}</div></div>`; }).join('')}`, 'wide');
   }

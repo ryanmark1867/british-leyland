@@ -10,6 +10,11 @@ const BOTS = {
   'develops, refuses, culls dogs':    { union: refuse, supplier: 'buy', develop: true, cull: true },
   'develops, pays, culls dogs':       { union: accept, supplier: 'buy', develop: true, cull: true }
 };
+// Judges each site on its own: pays where the cars are worth more than the rise, refuses elsewhere.
+BOTS['develops, judges each demand'] = { supplier: 'buy', develop: true, cull: true, union: (s, id) => {
+  const f = E.FACTORY[id] ? id : E.SUPPLIER[id].feeds;
+  const worth = E.modelsAt(s, f).reduce((a, m) => a + E.salesFor(s, m, 1).all * (m.pays ? s.cfg.profitPerCar : -s.cfg.lossPerCar), 0);
+  return worth * 0.5 > E.siteCost(s, id) * E.netDemand(s.unions[id]) * 3 ? 'accept' : 'refuse'; } };
 function play(seed, bot, cfg) {
   const s = E.newGame(seed, cfg); const trace = [];
   while (!s.over) {
@@ -19,12 +24,12 @@ function play(seed, bot, cfg) {
         const f = D.FACTORIES.find(f => E.modelsAt(s, f.id).length < 3);
         if (f) return E.launch(s, car.id, f.id);
         if (E.restricted(s)) return;
-        const value = m => E.annualDemand(s, m) * (m.pays ? 500 : -100);
+        const value = m => E.annualDemand(s, m) * (m.pays ? s.cfg.profitPerCar : -s.cfg.lossPerCar);
         const worst = s.models.slice().sort((a, b) => value(a) - value(b))[0];
         if (car.pays) E.launch(s, car.id, worst.factory, worst.id);
       });
       D.RESEARCH.forEach(r => { while (E.vacancies(s, r.id) && E.availableProjects(s).length) {
-        const best = E.availableProjects(s).sort((a, b) => b.odds * D.CONFIG.newSales[b.cat] - a.odds * D.CONFIG.newSales[a.cat])[0];
+        const best = E.availableProjects(s).sort((a, b) => b.odds * E.forecast(s, b.id).mid - a.odds * E.forecast(s, a.id).mid)[0];
         E.startProject(s, best.id, r.id, { us: true, eu: true }); } });
     }
     E.pending(s).forEach(p => p.type === 'union' ? E.setUnion(s, p.id, bot.union(s, p.id))

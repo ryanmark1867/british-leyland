@@ -98,8 +98,14 @@
     const used = new Set([...s.models, ...s.projects, ...s.ready, ...s.retired].map(x => x.id));
     return D.PROJECTS.filter(p => p.from <= s.turn && !used.has(p.id));
   }
-  function projectCost(s, us, eu) {
-    return s.cfg.devCostPerTurn * (1 + (us ? s.cfg.usAdaptation : 0) + (eu ? s.cfg.euAdaptation : 0));
+  function forecast(s, id) { // expected cars a year, with the range the real figure can fall in
+    if (!s.cfg.variedCars) { const n = s.cfg.newSales[PROJECT[id].cat]; return { low: n, mid: n, high: n, spread: 0 }; }
+    const [k, spread] = D.FORECASTS[id];
+    return { low: k * 1000 * (1 - spread), mid: k * 1000, high: k * 1000 * (1 + spread), spread };
+  }
+  function projectCost(s, id, us, eu) {
+    const base = s.cfg.variedCars ? D.FORECASTS[id][2] * 1000 : s.cfg.devCostPerTurn;
+    return base * (1 + (us ? s.cfg.usAdaptation : 0) + (eu ? s.cfg.euAdaptation : 0));
   }
   function startProject(s, id, site, opts) {
     if (!SITE[site] || vacancies(s, site) < 1) fail('No room at that research site.');
@@ -120,7 +126,7 @@
       drop(s, old);
     } else if (line.length >= s.cfg.slotsPerFactory) fail('That factory is full: choose a model to replace.');
     s.ready = s.ready.filter(r => r.id !== id);
-    s.models.push({ id, factory, launched: s.turn, pays: car.pays, us: car.us, eu: car.eu, total: 0, last: 0, recallUntil: 0 });
+    s.models.push({ id, factory, launched: s.turn, pays: car.pays, sales: car.sales, us: car.us, eu: car.eu, total: 0, last: 0, recallUntil: 0 });
   }
   function drop(s, m) {
     s.models = s.models.filter(x => x !== m);
@@ -168,7 +174,7 @@
     }
     const age = Math.floor((s.turn - m.launched) / 2); // completed years on sale
     const over = Math.max(0, age - s.cfg.ageLimit + 1);
-    return s.cfg.newSales[PROJECT[m.id].cat] * Math.pow(1 - s.cfg.ageDecay, over);
+    return (m.sales || s.cfg.newSales[PROJECT[m.id].cat]) * Math.pow(1 - s.cfg.ageDecay, over);
   }
   function salesFor(s, m, output) {
     const c = s.cfg, base = annualDemand(s, m) / 2 * output * (s.turn < m.recallUntil ? 1 - c.recallSalesHit : 1);
@@ -249,10 +255,11 @@
     // 5. Running costs
     for (const id in s.unions) if (id !== r.bought) money.sites -= siteCost(s, id);
     // 6. Research
-    s.projects.forEach(p => { money.development -= projectCost(s, p.us, p.eu); p.turnsLeft -= 1; delete p.isNew; });
+    s.projects.forEach(p => { money.development -= projectCost(s, p.id, p.us, p.eu); p.turnsLeft -= 1; delete p.isNew; });
     s.projects.filter(p => p.turnsLeft <= 0).forEach(p => {
       const pays = rand(s) < PROJECT[p.id].odds;
-      s.ready.push({ id: p.id, us: p.us, eu: p.eu, pays, done: s.turn }); r.finished.push(p.id);
+      const f = forecast(s, p.id), sales = Math.round(f.mid * (1 + f.spread * (rand(s) * 2 - 1)) / 500) * 500;
+      s.ready.push({ id: p.id, us: p.us, eu: p.eu, pays, sales, done: s.turn }); r.finished.push(p.id);
     });
     s.projects = s.projects.filter(p => p.turnsLeft > 0);
 
@@ -297,6 +304,6 @@
   }
 
   root.BLEngine = { newGame, endTurn, startProject, cancelProject, launch, retire, canRetire, setUnion, toggleBenefit,
-    setSupplier, pending, availableProjects, projectCost, vacancies, modelsAt, annualDemand, salesFor, siteCost,
+    setSupplier, pending, availableProjects, projectCost, forecast, vacancies, modelsAt, annualDemand, salesFor, siteCost,
     netDemand, government, inflation, label, year, half, spec, restricted, verdict, FACTORY, SUPPLIER, SITE, PROJECT };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

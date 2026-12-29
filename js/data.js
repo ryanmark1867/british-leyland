@@ -33,6 +33,7 @@
     politicsChance: 0.20,       // SPEC, per year
     politicsHit: 0.20,          // SPEC
     // --- Not in the brief: draft assumptions ---
+    variedCars: true,           // new cars use their own FORECASTS; false = the brief's flat figures
     sitesCapacity: 2,           // projects per stately home
     ownedSupplierCost: 100e3,   // running cost per turn of a supplier you own, scales with pay
     threeDayWeekOutput: 0.87,   // 1H 1974: two months of six at 3/5 output
@@ -40,8 +41,8 @@
   };
 
   const RULESETS = {
-    brief: { name: 'As briefed', blurb: 'Every number exactly as written in the brief. Generous: each profitable car makes £500.', set: {} },
-    hard:  { name: 'Hard times', blurb: 'One change: each profitable car makes £200. Mistakes hurt and the Treasury circles.', set: { profitPerCar: 200 } }
+    hard:  { name: 'Hard times', blurb: 'Each profitable car makes £200. New cars differ in sales, cost and risk. The Treasury circles.', set: { profitPerCar: 200 } },
+    brief: { name: 'As briefed', blurb: 'The brief’s own figures. Each profitable car makes £500, and new cars in a class all sell and cost the same.', set: { variedCars: false } }
   };
 
   // UK retail price inflation, annual %.
@@ -157,6 +158,22 @@
     P('xj41',      'XJ41',            'jaguar',   'luxury', 0.65, 14, false,'etype',    '#2f3f36', 'The true E-Type successor, provided nobody keeps adding weight.')
   ];
 
+  /* Sales forecast, uncertainty and cost for each project: draft design values, not historical figures.
+   * [cars a year in thousands, how far out the forecast may be (0.2 = 20% either way), development cost in £K a turn]
+   * Each class averages close to the brief: 100K mass market, 50K sports, 20K luxury. */
+  const FORECASTS = {
+    marina:    [120, 0.15, 350],  allegro:  [110, 0.35, 600],  ninex:    [130, 0.40, 900],
+    p76:       [45,  0.35, 450],  princess: [75,  0.30, 600],  ado74:    [110, 0.35, 800],
+    metro:     [150, 0.20, 1000], maestro:  [110, 0.30, 800],  montego:  [90,  0.25, 550],
+    stag:      [25,  0.30, 500],  dolomite: [45,  0.20, 400],  ado21:    [55,  0.35, 650],
+    mgbv8:     [20,  0.25, 250],  tr7:      [75,  0.35, 600],  sd2:      [70,  0.30, 600],
+    lynx:      [40,  0.30, 450],  broadside:[55,  0.35, 450],
+    rangerover:[22,  0.15, 500],  p6bs:     [8,   0.40, 600],  p8:       [18,  0.35, 800],
+    series3:   [40,  0.10, 250],  xjs:      [12,  0.25, 500],  sd1:      [35,  0.25, 700],
+    rr4:       [20,  0.10, 300],  ninety:   [30,  0.10, 500],  xj40:     [25,  0.25, 900],
+    xj41:      [10,  0.35, 750]
+  };
+
   // Not in the brief: three cars already in the works, matching what BL really had coming in 1970-71.
   const PIPELINE = [
     { id: 'rangerover', site: 'chessers',  turnsLeft: 1, us: false, eu: true },
@@ -188,5 +205,5 @@
     'Mrs Thatcher asks what, exactly, British Leyland is for'
   ];
 
-  root.BLData = { CONFIG, RULESETS, INFLATION, BENEFITS, MARQUES, FACTORIES, SUPPLIERS, RESEARCH, LEGACY, PROJECTS, PIPELINE, NEWS };
+  root.BLData = { CONFIG, RULESETS, INFLATION, BENEFITS, MARQUES, FACTORIES, SUPPLIERS, RESEARCH, LEGACY, PROJECTS, FORECASTS, PIPELINE, NEWS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
