@@ -23,7 +23,7 @@ These 39 cars, every one that was really built, were compared side by side with 
 | XJ-S | [1991 Jaguar XJ-S 4.0.jpg](https://commons.wikimedia.org/wiki/File:1991_Jaguar_XJ-S_4.0.jpg) |
 | Princess | [1977 Princess 2200 HL.jpg](https://commons.wikimedia.org/wiki/File:1977_Princess_2200_HL.jpg) |
 | Allegro | [1975 Innocenti Regent 1300 Front.jpg](https://commons.wikimedia.org/wiki/File:1975_Innocenti_Regent_1300_Front.jpg) |
-| Marina | [1976 Morris Marina 1.8 Super (36381719814).jpg](https://commons.wikimedia.org/wiki/File:1976_Morris_Marina_1.8_Super_%2836381719814%29.jpg), [1975 Morris Marina 1.3 Saloon (8679500365).jpg](https://commons.wikimedia.org/wiki/File:1975_Morris_Marina_1.3_Saloon_%288679500365%29.jpg) |
+| Marina (coupé) | [1972 Morris Marina 1.8 TC Coupe (31781614662).jpg](https://commons.wikimedia.org/wiki/File:1972_Morris_Marina_1.8_TC_Coupe_%2831781614662%29.jpg), and a photograph supplied for the purpose, not included here |
 | 2000/2.5 PI | [KUU2P Triumph 2000TC.jpg](https://commons.wikimedia.org/wiki/File:KUU2P_Triumph_2000TC.jpg) |
 | LM10 Maestro | [1984 Austin Maestro 1.3 HLE in Cashmere, front right.jpg](https://commons.wikimedia.org/wiki/File:1984_Austin_Maestro_1.3_HLE_in_Cashmere,_front_right.jpg) |
 | GT6 | [Triumph - Flickr - mick - Lumix(2).jpg](https://commons.wikimedia.org/wiki/File:Triumph_-_Flickr_-_mick_-_Lumix%282%29.jpg) |
