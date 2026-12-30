@@ -159,7 +159,6 @@
     P('dolomite',  'Dolomite Sprint', 'triumph',  'sports', 0.75, 0, true,  '#e0a81c', 'Sixteen valves in a sensible suit. BMW ought to worry.'),
     P('ado21',     'ADO21',           'mg',       'sports', 0.65, 0, false, '#1f7a5c', 'A mid-engined MG wedge to succeed the MGB.'),
     P('p6bs',      'P6BS',            'rover',    'luxury', 0.60, 0, false, '#8c8f94', 'A mid-engined V8 Rover. Jaguar would rather you did not.'),
-    P('p8',        'P8',              'rover',    'luxury', 0.60, 0, false, '#3d4f6b', 'A big V8 saloon aimed at Mercedes. Also, awkwardly, at Jaguar.'),
     P('series3',   'Land Rover Series III','landrover','luxury',0.95,0,true,'#8b8f5a', 'The same Land Rover with a plastic grille. Farmers will cope.'),
     P('mgbv8',     'MGB GT V8',       'mg',       'sports', 0.70, 1, true,  '#c0561f', 'The Rover V8 dropped into an MGB GT. It fits. Mostly.'),
     P('p76',       'P76',             'leyland',  'mass',   0.55, 2, true,  '#b5651d', 'From the Australians: a big saloon with a boot that swallows a 44-gallon drum.'),
@@ -170,14 +169,10 @@
     P('sd2',       'SD2',             'triumph',  'sports', 0.60, 5, false, '#4f7d3a', 'A sharp hatchback to replace the Dolomite.'),
     P('lynx',      'Lynx',            'triumph',  'sports', 0.65, 7, false, '#7b8f2a', 'A stretched four-seat TR7 with the Rover V8.'),
     P('metro',     'ADO88',           'austin',   'mass',   0.80, 9, true,  '#c8202f', 'A supermini to take on the Fiesta. A British car to beat the world?'),
-    P('xj40',      'XJ40',            'jaguar',   'luxury', 0.75, 9, false, '#51606e', 'The next XJ. Engineering says it will be ready when it is ready.'),
     P('broadside', 'Broadside',       'triumph',  'sports', 0.60, 12, false,'#a33b6b', 'A TR7 derivative for both MG and Triumph, pleasing neither.'),
     P('ado74',     'ADO74',           'austin',   'mass',   0.60, 4, false, '#5a8f9c', 'A supermini to answer the Fiat 127. Needs a new engine, naturally.'),
-    P('rr4',       'Range Rover Four-Door','landrover','luxury',0.90,10,true,'#4a5a3c','Two extra doors. Customers have been asking since the day it was launched.'),
     P('maestro',   'LM10 Maestro',    'austin',   'mass',   0.60, 12, true, '#2f5fa0', 'A family hatchback to face the Golf, only somewhat later than the Golf.'),
-    P('ninety',    'Land Rover Ninety','landrover','luxury',0.95, 13, true, '#a9a184', 'Coil springs at last. Your spine will thank you.'),
-    P('montego',   'LM11 Montego',    'austin',   'mass',   0.55, 14, true, '#8c2f39', 'The Maestro with a boot, for the company-car park.'),
-    P('xj41',      'XJ41',            'jaguar',   'luxury', 0.65, 14, false,'#2f3f36', 'The true E-Type successor, provided nobody keeps adding weight.')
+    P('montego',   'LM11 Montego',    'austin',   'mass',   0.55, 14, true, '#8c2f39', 'The Maestro with a boot, for the company-car park.')
   ];
 
   /* Sales forecast, uncertainty and cost for each project: draft design values, not historical figures.
@@ -190,10 +185,8 @@
     stag:      [25,  0.30, 500],  dolomite: [45,  0.20, 400],  ado21:    [55,  0.35, 650],
     mgbv8:     [20,  0.25, 250],  tr7:      [75,  0.35, 600],  sd2:      [70,  0.30, 600],
     lynx:      [40,  0.30, 450],  broadside:[55,  0.35, 450],
-    rangerover:[22,  0.15, 500],  p6bs:     [8,   0.40, 600],  p8:       [18,  0.35, 800],
-    series3:   [40,  0.10, 250],  xjs:      [12,  0.25, 500],  sd1:      [35,  0.25, 700],
-    rr4:       [20,  0.10, 300],  ninety:   [30,  0.10, 500],  xj40:     [25,  0.25, 900],
-    xj41:      [10,  0.35, 750]
+    rangerover:[22,  0.15, 500],  p6bs:     [8,   0.40, 600],
+    series3:   [40,  0.10, 250],  xjs:      [12,  0.25, 500],  sd1:      [35,  0.25, 700]
   };
 
   /* Rival launches. turn = when it goes on sale (approximate real dates). take = share of your sales it

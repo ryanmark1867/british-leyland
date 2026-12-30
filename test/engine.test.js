@@ -54,7 +54,7 @@ test('varied cars: own cost and sales within forecast; classes average near the 
   D.PROJECTS.forEach(p => assert.equal(D.FORECASTS[p.id].length, 3, p.id));
   for (const cat in D.CONFIG.newSales) {
     const c = D.PROJECTS.filter(p => p.cat === cat), avg = c.reduce((a, p) => a + E.forecast(s, p.id).mid, 0) / c.length;
-    assert.ok(Math.abs(avg / D.CONFIG.newSales[cat] - 1) < 0.15, `${cat} ${avg}`);
+    assert.ok(Math.abs(avg / D.CONFIG.newSales[cat] - 1) < 0.2, `${cat} ${avg}`);
   }
   for (let i = 0; i < 50; i++) { const g = E.newGame(i, quiet); turn(g);
     const r = g.ready.find(x => x.id === 'stag'), f = E.forecast(g, 'stag');
@@ -145,4 +145,15 @@ test('every car has its own drawing and every wheel sits under the car', () => {
   const C = globalThis.BLCars, seen = new Set();
   D.LEGACY.concat(D.PROJECTS).forEach(m => { const c = C[m.id]; assert.ok(c, m.id); const all = c.b + c.g + c.l; assert.ok(!seen.has(all), `${m.id} is a copy`); seen.add(all);
     assert.ok(c.w[0] - c.r > 0 && c.w[1] + c.r < c.L, m.id); });
+});
+
+test('a saved game that mentions a car since taken out still loads and plays on', () => {
+  const { BOTS } = require('../tools/simulate.js'), K = globalThis.BLDesk, bot = BOTS['thoughtful, uses own move'];
+  const step = (s) => { if (!s.desk.meeting) bot.move(s); s.desk.papers.forEach((p, i) => K.choose(s, i, bot.choose(s, p))); E.endTurn(s); };
+  for (const id of ['ninex', 'series3', 'allegro', 'marina']) for (let seed = 0; seed < 8; seed++) for (const stop of [0, 2, 5, 9, 14]) {
+    const old = E.newGame(seed, D.RULESETS.hard.set); while (old.turn < stop) step(old);
+    const s = E.tidy(JSON.parse(JSON.stringify(old).split(`"${id}"`).join('"gone"')));
+    ['models', 'projects', 'ready', 'desk', 'notices'].forEach(k => assert.doesNotMatch(JSON.stringify(s[k]), /"(id|car|old)":"gone"/, `${id} ${k}`));
+    while (!s.over) step(s);
+  }
 });

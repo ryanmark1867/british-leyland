@@ -2,7 +2,7 @@
 
 The drawings in `js/cars.js` are original line drawings. Each is built from the car's approximate length, wheelbase, height and wheel size, all to one scale, then checked by eye against photographs. No photograph is copied, traced automatically or included in this repo.
 
-These 39 cars, every one that was really built, were compared side by side with one or two photographs on Wikimedia Commons. The photographers and licences are on each linked page.
+These 36 cars, every one that was really built, were compared side by side with one or two photographs on Wikimedia Commons. The photographers and licences are on each linked page.
 
 | Car | Photograph used for comparison |
 |---|---|
@@ -19,7 +19,6 @@ These 39 cars, every one that was really built, were compared side by side with 
 | E-Type | [Jaguar E-Type Series 1 4.2 Litre 1967.jpg](https://commons.wikimedia.org/wiki/File:Jaguar_E-Type_Series_1_4.2_Litre_1967.jpg), and a side-on photograph supplied for the purpose, not included here |
 | Minor | [Morris Minor 1000 in New Square first registered February 1963 948cc and an icon.jpg](https://commons.wikimedia.org/wiki/File:Morris_Minor_1000_in_New_Square_first_registered_February_1963_948cc_and_an_icon.jpg) |
 | P6 2000/3500 | [1972 Rover P6 2000 SC Automatic.jpg](https://commons.wikimedia.org/wiki/File:1972_Rover_P6_2000_SC_Automatic.jpg) |
-| XJ40 | [1990 Jaguar Sovereign (XJ40) (4731065575).jpg](https://commons.wikimedia.org/wiki/File:1990_Jaguar_Sovereign_%28XJ40%29_%284731065575%29.jpg) |
 | XJ-S | [1991 Jaguar XJ-S 4.0.jpg](https://commons.wikimedia.org/wiki/File:1991_Jaguar_XJ-S_4.0.jpg) |
 | Princess | [1977 Princess 2200 HL.jpg](https://commons.wikimedia.org/wiki/File:1977_Princess_2200_HL.jpg) |
 | Allegro | [1975 Innocenti Regent 1300 Front.jpg](https://commons.wikimedia.org/wiki/File:1975_Innocenti_Regent_1300_Front.jpg) |
@@ -37,15 +36,13 @@ These 39 cars, every one that was really built, were compared side by side with 
 | TR6 | [1975 Triumph TR6 Injection 2.5 Front.jpg](https://commons.wikimedia.org/wiki/File:1975_Triumph_TR6_Injection_2.5_Front.jpg), [TR6 with hardtop.jpg](https://commons.wikimedia.org/wiki/File:TR6_with_hardtop.jpg), and a side-view illustration supplied for the purpose, used for proportions only and not included here |
 | Stag | [Opnamen in Amsterdam voor James Bond film Diamonds are Forever, Sean Connery a, Bestanddeelnr 924-7002.jpg](https://commons.wikimedia.org/wiki/File:Opnamen_in_Amsterdam_voor_James_Bond_film_Diamonds_are_Forever,_Sean_Connery_a,_Bestanddeelnr_924-7002.jpg), [1975.triumph.stag.red.arp.jpg](https://commons.wikimedia.org/wiki/File:1975.triumph.stag.red.arp.jpg), and a side-on photograph supplied for the purpose, not included here |
 | Range Rover | [1972 Range Rover 3-door wagon (2010-10-02) 02.jpg](https://commons.wikimedia.org/wiki/File:1972_Range_Rover_3-door_wagon_%282010-10-02%29_02.jpg), [1973 Land Rover Range Rover 3.5.jpg](https://commons.wikimedia.org/wiki/File:1973_Land_Rover_Range_Rover_3.5.jpg), and a side-on photograph supplied for the purpose, not included here |
-| Range Rover Four-Door | [Range Rover 4.2 LSE (12620550214).jpg](https://commons.wikimedia.org/wiki/File:Range_Rover_4.2_LSE_%2812620550214%29.jpg), [1989 Land Rover Range Rover 5-door wagon (2011-06-15) 02.jpg](https://commons.wikimedia.org/wiki/File:1989_Land_Rover_Range_Rover_5-door_wagon_%282011-06-15%29_02.jpg) |
 | Dolomite Sprint | [1977 Triumph Dolomite.jpg](https://commons.wikimedia.org/wiki/File:1977_Triumph_Dolomite.jpg), [1973 Triumph Dolomite Sprint.jpeg](https://commons.wikimedia.org/wiki/File:1973_Triumph_Dolomite_Sprint.jpeg) |
 | Land Rover Series III | [1978 Land Rover Series III (23069817331).jpg](https://commons.wikimedia.org/wiki/File:1978_Land_Rover_Series_III_%2823069817331%29.jpg), [1978 Land Rover Series III (22640320127).jpg](https://commons.wikimedia.org/wiki/File:1978_Land_Rover_Series_III_%2822640320127%29.jpg), and a side-on photograph supplied for the purpose, not included here |
-| Land Rover Ninety | [Land Rover 50th Anniversary.JPG](https://commons.wikimedia.org/wiki/File:Land_Rover_50th_Anniversary.JPG), [BERS.jpg](https://commons.wikimedia.org/wiki/File:BERS.jpg) |
 | ADO88 | [1982 Austin Mini Metro L 1.0.jpg](https://commons.wikimedia.org/wiki/File:1982_Austin_Mini_Metro_L_1.0.jpg), [Metro van 1275cc registered April 1992.jpg](https://commons.wikimedia.org/wiki/File:Metro_van_1275cc_registered_April_1992.jpg) |
 | P76 | [1974 Leyland P76 Executive (15500331156).jpg](https://commons.wikimedia.org/wiki/File:1974_Leyland_P76_Executive_%2815500331156%29.jpg), [Leyland P76 Targa Florio (15892920337).jpg](https://commons.wikimedia.org/wiki/File:Leyland_P76_Targa_Florio_%2815892920337%29.jpg) |
 | MGB GT V8 | [Jubilee MGB GT KSR12P.jpg](https://commons.wikimedia.org/wiki/File:Jubilee_MGB_GT_KSR12P.jpg), [1975 MG B GT V8 3.5.jpg](https://commons.wikimedia.org/wiki/File:1975_MG_B_GT_V8_3.5.jpg) |
 | Sprite | [1965 Austin Healey Sprite 1.1 (Front), 09-08-2022.jpg](https://commons.wikimedia.org/wiki/File:1965_Austin_Healey_Sprite_1.1_%28Front%29,_09-08-2022.jpg), [Austin Healey Sprite Mk III (1966).jpg](https://commons.wikimedia.org/wiki/File:Austin_Healey_Sprite_Mk_III_%281966%29.jpg); body shape as the Midget |
 
-The nine cars that never reached production (9X, ADO21, P6BS, P8, SD2, Lynx, Broadside, ADO74, XJ41) had no side-by-side check, and their dimensions are guesses. Treat those as impressions, not records.
+The projects offered during the game were redrawn from photographs supplied for the purpose, not included here: Allegro, 9X, Dolomite Sprint, ADO21, P6BS, Land Rover Series III, MGB GT V8, P76, XJ-S, Princess, TR7, SD1, ADO74, SD2, Lynx, ADO88, Broadside, Maestro and Montego. The photographs of 9X, P6BS, ADO74, SD2, Broadside and Montego show the car at an angle, so their side views are worked out from the picture and some proportions are guesses.
 
 To use a photograph you have the rights to instead, add `photo: 'img/name.jpg'` to that car in `js/data.js`.

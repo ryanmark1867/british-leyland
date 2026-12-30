@@ -184,6 +184,18 @@
     const [k, spread] = D.FORECASTS[id];
     return { low: k * 1000 * (1 - spread), mid: k * 1000, high: k * 1000 * (1 + spread), spread };
   }
+  function tidy(s) { // a saved game may mention cars that have since been taken out of the game
+    const known = (id) => !id || !!spec(id), rep = s.report || {};
+    ['models', 'projects', 'ready', 'retired'].forEach(k => { s[k] = s[k].filter(x => known(x.id)); });
+    s.projects.forEach(p => { if (p.plan && !known(p.plan.old)) p.plan.old = null; });
+    if (s.desk) s.desk.papers = s.desk.papers.filter(p => known(p.car) && known(p.old));
+    if (s.desk && s.desk.star && !known(s.desk.star.car)) s.desk.star = null;
+    if (s.notices) s.notices = s.notices.filter(n => known(n.car) && known(n.old));
+    if (rep.sales) rep.sales = rep.sales.filter(x => known(x.id));
+    ['finished', 'recalls'].forEach(k => { if (rep[k]) rep[k] = rep[k].filter(known); });
+    if (rep.bailout) rep.bailout.axed = rep.bailout.axed.filter(known);
+    return s;
+  }
   function projectCost(s, id, us, eu) {
     const base = s.cfg.variedCars ? D.FORECASTS[id][2] * 1000 : s.cfg.devCostPerTurn;
     return base * (1 + (us ? s.cfg.usAdaptation : 0) + (eu ? s.cfg.euAdaptation : 0));
@@ -402,5 +414,5 @@
 
   root.BLEngine = { rand, pick, deputy, appoint, drop, effect, newGame, endTurn, startProject, cancelProject, launch, retire, canRetire, setUnion, toggleBenefit,
     setSupplier, pending, availableProjects, projectCost, forecast, changeManager, seen, strikeChance, lineOutput, rivalTake, RIVAL, vacancies, modelsAt, annualDemand, salesFor, siteCost,
-    netDemand, government, inflation, label, year, half, spec, restricted, verdict, FACTORY, SUPPLIER, SITE, PROJECT };
+    netDemand, government, inflation, label, year, half, spec, tidy, restricted, verdict, FACTORY, SUPPLIER, SITE, PROJECT };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

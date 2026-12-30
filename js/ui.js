@@ -26,7 +26,7 @@
   const markets = (m) => 'UK' + (m.us ? ', US' : '') + (m.eu ? ', Europe' : '');
 
   function save() { try { localStorage.setItem(SAVE, JSON.stringify(s)); } catch (e) { /* private browsing: play on unsaved */ } }
-  function load() { try { const x = JSON.parse(localStorage.getItem(SAVE)); return x && x.v === 2 ? x : null; } catch (e) { return null; } }
+  function load() { try { const x = JSON.parse(localStorage.getItem(SAVE)); return x && x.v === 2 ? E.tidy(x) : null; } catch (e) { return null; } }
   function toast(t) { const el = $('#toast'); el.textContent = t; el.className = 'on'; clearTimeout(toast.t); toast.t = setTimeout(() => { el.className = ''; }, 3500); }
   function open(html, cls) { dlg.className = cls || ''; dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
   const close = () => dlg.open && dlg.close();
