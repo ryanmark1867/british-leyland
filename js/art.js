@@ -36,10 +36,10 @@
   let uid = 0; // clip paths need ids unique to each copy of a drawing
   function car(m, cls) {
     if (m.photo) return `<img class="car ${cls || ''}" src="${m.photo}" alt="${m.name}">`;
-    const c = root.BLCars[m.id], id = `c${++uid}`, [bh, bk, rh = bh] = c.p, [fx, fy, frx, fry] = c.f, [tx, ty, tw, th] = c.t;
+    const c = root.BLCars[m.id], id = `c${++uid}`, [bh, bk, rh = bh, bw = 34] = c.p, [fx, fy, frx, fry] = c.f, [tx, ty, tw, th] = c.t;
     const dark = parseInt(m.paint.slice(1, 3), 16) * .3 + parseInt(m.paint.slice(3, 5), 16) * .59 + parseInt(m.paint.slice(5, 7), 16) * .11 < 82;
     const metal = bk === 'k' ? '#2a2e36' : '#eef1f3';
-    const bumper = bk === 'n' ? '' : `<path d="M34,${bh} H8 Q1,${bh} 1,${bh + 5} Q1,${bh + 10} 8,${bh + 10} H34Z M${c.L - 34},${rh} H${c.L - 8} Q${c.L - 1},${rh} ${c.L - 1},${rh + 5} Q${c.L - 1},${rh + 10} ${c.L - 8},${rh + 10} H${c.L - 34}Z" fill="${metal}" stroke="${INK}" stroke-width="1.6"/>`;
+    const bumper = bk === 'n' ? '' : `<path d="M${bw},${bh} H8 Q1,${bh} 1,${bh + 5} Q1,${bh + 10} 8,${bh + 10} H${bw}Z M${c.L - bw},${rh} H${c.L - 8} Q${c.L - 1},${rh} ${c.L - 1},${rh + 5} Q${c.L - 1},${rh + 10} ${c.L - 8},${rh + 10} H${c.L - bw}Z" fill="${metal}" stroke="${INK}" stroke-width="1.6"/>`;
     const lamp = (x) => `<ellipse cx="${x}" cy="${fy}" rx="${frx}" ry="${fry}" fill="#fffbe8" stroke="${INK}" stroke-width="1.6"/>`;
     return `<svg class="car ${cls || ''}" viewBox="0 0 520 204" role="img" aria-label="${m.name}, side view" fill="none" stroke-linejoin="round" stroke-linecap="round">` +
       `<g transform="translate(${(520 - c.L) / 2},200) scale(1,-1)"><clipPath id="${id}"><path d="${c.b}"/></clipPath>` +
